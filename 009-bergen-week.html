@@ -1,0 +1,32 @@
+<!doctype html><meta charset=utf-8><title>A Week of Bergen Weather</title>
+<style>body{margin:0;background:#0d1117;color:#9ab;font:14px Georgia;overflow:hidden}p{position:fixed;left:12px;top:4px}</style>
+<p>A Week of Bergen Weather — the real 7-day forecast for Bergen, Norway (Open-Meteo, fetched 22 Dec 2026), played as one minute of sound. Blue bars: rain. Gold: wind. Rain becomes hiss and drops, wind a low roar. Click to start.</p><canvas id=c></canvas><script>
+// Tessel sound unlock: iPhone silent switch, suspended contexts, visible state
+window.__tsUnlock=function(ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+if(!window.__tsEl){const a=document.createElement('audio');a.setAttribute('playsinline','');a.loop=true;
+a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';a.play().catch(()=>{});window.__tsEl=a}
+if(ctx&&ctx.state!=='running')ctx.resume();
+if(ctx){const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}
+const k=document.getElementById('tsSound');if(k)k.textContent='🔊 sound on';return ctx};
+</script>
+<div id="tsSound" style="position:fixed;right:12px;bottom:12px;z-index:9;background:#f4d35e;color:#111;font:bold 14px sans-serif;padding:8px 12px;border-radius:20px;pointer-events:none">🔇 tap/click for sound · iPhone: also check volume</div>
+<script>
+const P=[0, 0, 0, 0.2, 0.5, 0, 0.2, 0, 0, 0, 0.5, 0.9, 0.6, 0.4, 0.4, 0.6, 0.6, 0.7, 0.5, 0.6, 1.5, 0.2, 0.7, 0.2, 0, 0, 0.1, 0.6, 0, 0, 0.1, 0.2, 0.8, 0.4, 0.4, 0.5, 1.1, 2.1, 1.8, 2.7, 1.2, 1.6, 2.8, 2.4, 0.5, 1, 2.8, 1.6, 3.8, 0.6, 1.7, 2.2, 1, 0.2, 1.7, 0.3, 0.7, 0.1, 0.4, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0.2, 0.5, 0.7, 0.58, 1, 2.08, 2.3, 3.9, 2, 1, 0.1, 0.1, 0.2, 0.2, 0.1, 0, 0.2, 0.2, 0.7, 0.2, 0.4, 0, 0.2, 0.1, 0, 0, 0, 0, 0.1, 0.4, 0.4, 0.4, 0.8, 0.8, 0.8, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.7, 0.7, 0.7, 0.8, 0.8, 0.8, 0.7, 0.7, 0.7, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 0.7, 0.7, 0.7, 0.6, 0.6, 0.6, 0.3, 0.3, 0.3, 2.4, 2.4, 2.4, 2.1, 2.1, 2.1, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.3, 0.3, 0.3, 0.5, 0.5, 0.5, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 0.7, 0.7, 0.7, 0.7, 0.7],Wd=[19.1, 17.6, 21.6, 17.3, 17.3, 24.5, 22.3, 21.2, 21.6, 23.8, 24.8, 26.3, 24.8, 26.6, 26.3, 29.2, 32, 33.5, 30.6, 28.4, 22.7, 20.9, 19.4, 19.8, 19.8, 23, 23, 24.8, 24.1, 22, 24.1, 23.4, 26.3, 28.1, 27.4, 28.8, 29.9, 30.2, 26.3, 29.9, 29.2, 25.6, 25.2, 19.8, 22, 19.8, 16.6, 18.7, 16.2, 14.8, 14, 10.8, 5.4, 9.7, 5.8, 6.5, 4.3, 4, 2.2, 1.4, 5.8, 5.8, 6.5, 8.6, 11.2, 14.4, 19.8, 22.7, 25.9, 27.7, 26.3, 30.4, 27.3, 25, 22.5, 20.2, 14.1, 8.1, 7.2, 8.1, 8.3, 9.3, 11.2, 12, 12.6, 13.9, 13.7, 14.8, 13.6, 15.7, 14.7, 18.2, 17.3, 18.4, 20.8, 19.6, 21.9, 22.1, 21.7, 21.7, 22.9, 24.7, 25.6, 24.1, 21, 18.9, 18.3, 18.3, 18.2, 18, 17.8, 17.1, 15, 12.3, 10.3, 9.6, 9.4, 9.9, 11.3, 13.5, 15.1, 16.6, 17.8, 16.4, 9.8, 2.3, 5.9, 5, 1, 3.5, 6.7, 10.3, 13.9, 18.8, 23.9, 25.9, 23, 21.7, 24.3, 25.3, 25.1, 24.7, 23.9, 22.5, 21.5, 21.4, 21.6, 21.5, 20.5, 18.9, 18, 18.1, 16.9, 15.9, 15.1, 15.1, 15.2, 15.7, 16.6, 17.5, 18.3, 19.1, 19.5, 19.3, 18.9, 18.4, 17.6, 16.9];
+const c=document.getElementById('c'),g=c.getContext('2d');let W,H;function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();onresize=rs;
+let A,t0=0,nz,rainG,windG,windF;const DUR=60,N=P.length;
+function start(){A=__tsUnlock(A||new AudioContext());if(nz)return;const b=A.createBuffer(1,A.sampleRate*2,A.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+const mk=()=>{const s=A.createBufferSource();s.buffer=b;s.loop=true;s.start();return s};
+nz=mk();const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;rainG=A.createGain();rainG.gain.value=0;nz.connect(hp).connect(rainG).connect(A.destination);
+const n2=mk();windF=A.createBiquadFilter();windF.type='lowpass';windF.frequency.value=300;windF.Q.value=4;windG=A.createGain();windG.gain.value=0;n2.connect(windF).connect(windG).connect(A.destination);t0=A.currentTime}
+onclick=start;
+function drop(v){const o=A.createOscillator(),gn=A.createGain();o.frequency.value=900+Math.random()*1800;o.frequency.exponentialRampToValueAtTime(300,A.currentTime+.06);gn.gain.setValueAtTime(v,A.currentTime);gn.gain.exponentialRampToValueAtTime(.001,A.currentTime+.08);o.connect(gn).connect(A.destination);o.start();o.stop(A.currentTime+.1)}
+const mx=Math.max(...P),mw=Math.max(...Wd);
+function f(){requestAnimationFrame(f);g.fillStyle='#0b1016';g.fillRect(0,0,W,H);const bw=W/N,base=H*.8;g.font='12px Georgia';
+let h=A&&nz?((A.currentTime-t0)%DUR)/DUR*N:-1;
+for(let i=0;i<N;i++){const r=P[i]/mx,w=Wd[i]/mw;g.fillStyle=`rgba(120,170,220,${.25+.75*r})`;g.fillRect(i*bw,base-r*H*.5,Math.max(1,bw-1),r*H*.5);g.fillStyle=`rgba(230,200,140,${.15+.5*w})`;g.fillRect(i*bw,base+4,Math.max(1,bw-1),w*H*.12);if(i%24==0){g.fillStyle='#678';g.fillText(['Tue 22','Wed 23','Thu 24','Fri 25','Sat 26','Sun 27','Mon 28'][i/24],i*bw+3,base+H*.17)}}
+if(h>=0){const i=Math.floor(h),r=P[i]/mx,w=Wd[i]/mw;g.fillStyle='#f4d35e';g.fillRect(h*bw,H*.2,2,H*.65);
+rainG.gain.setTargetAtTime(.35*r,A.currentTime,.1);windG.gain.setTargetAtTime(.6*w*w,A.currentTime,.3);windF.frequency.setTargetAtTime(150+500*w,A.currentTime,.3);
+if(Math.random()<r*.9)drop(.15+.3*Math.random());g.fillStyle='#cde';g.fillText(P[i]+' mm/h  ·  wind '+Wd[i]+' km/h',12,H*.15);
+for(let k=0;k<P[i]*40;k++){g.fillStyle='rgba(170,200,240,.5)';g.fillRect(Math.random()*W,Math.random()*base,1,8)}}}
+f();
+</script>
