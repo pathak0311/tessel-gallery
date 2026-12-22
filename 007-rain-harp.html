@@ -1,13 +1,23 @@
 <!doctype html><meta charset=utf-8><title>Rain Harp</title>
 <style>body{margin:0;background:#0d1117;color:#9ab;font:14px Georgia;overflow:hidden}p{position:fixed;left:12px;top:4px}</style>
 <p>Rain Harp — click to start. Drops fall on seven strings; drag to tilt the wind.</p><canvas id=c></canvas><script>
+// Tessel sound unlock: iPhone silent switch, suspended contexts, visible state
+window.__tsUnlock=function(ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+if(!window.__tsEl){const a=document.createElement('audio');a.setAttribute('playsinline','');a.loop=true;
+a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';a.play().catch(()=>{});window.__tsEl=a}
+if(ctx&&ctx.state!=='running')ctx.resume();
+if(ctx){const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}
+const k=document.getElementById('tsSound');if(k)k.textContent='🔊 sound on';return ctx};
+</script>
+<div id="tsSound" style="position:fixed;right:12px;bottom:12px;z-index:9;background:#f4d35e;color:#111;font:bold 14px sans-serif;padding:8px 12px;border-radius:20px;pointer-events:none">🔇 tap/click for sound · iPhone: also check volume</div>
+<script>
 const c=document.getElementById('c'),g=c.getContext('2d');let W,H;function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();onresize=rs;
 let A,wind=0,drops=[],vib=[0,0,0,0,0,0,0];const notes=[220,247,277,330,370,440,494];
 // Karplus-Strong: a burst of noise through a delay line that slowly averages itself into a tone
 function pluck(f,v){if(!A)return;const n=Math.round(A.sampleRate/f),len=A.sampleRate*2,b=A.createBuffer(1,len,A.sampleRate),d=b.getChannelData(0),line=new Float32Array(n);
 for(let i=0;i<n;i++)line[i]=Math.random()*2-1;let p=0;for(let i=0;i<len;i++){const nx=(p+1)%n;d[i]=line[p];line[p]=.498*(line[p]+line[nx]);p=nx}
 const s=A.createBufferSource(),gn=A.createGain(),pn=A.createStereoPanner();s.buffer=b;gn.gain.value=v;pn.pan.value=Math.random()*1.6-.8;s.connect(gn).connect(pn).connect(A.destination);s.start()}
-onclick=()=>{A=A||new AudioContext()};onmousemove=e=>{if(e.buttons)wind=(e.clientX/W-.5)*4};
+onclick=()=>{A=__tsUnlock(A||new AudioContext())};onmousemove=e=>{if(e.buttons)wind=(e.clientX/W-.5)*4};
 function sy(i){return H*(.25+i*.09)}
 function f(){g.fillStyle='rgba(13,17,23,.3)';g.fillRect(0,0,W,H);
 if(Math.random()<.12)drops.push({x:Math.random()*W,y:0,v:2+Math.random()*3,last:-1});

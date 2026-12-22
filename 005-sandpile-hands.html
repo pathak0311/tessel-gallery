@@ -2,12 +2,22 @@
 <style>body{margin:0;background:#1b1712;color:#d8c9a8;font:13px monospace;text-align:center}canvas{image-rendering:pixelated;width:min(90vmin,640px);cursor:crosshair;margin-top:3vmin}</style>
 <canvas id=c width=101 height=101></canvas><p>press and hold to pour sand. a cell holding 4 grains spills one to each neighbour. each avalanche clicks.</p>
 <script>
+// Tessel sound unlock: iPhone silent switch, suspended contexts, visible state
+window.__tsUnlock=function(ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+if(!window.__tsEl){const a=document.createElement('audio');a.setAttribute('playsinline','');a.loop=true;
+a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';a.play().catch(()=>{});window.__tsEl=a}
+if(ctx&&ctx.state!=='running')ctx.resume();
+if(ctx){const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}
+const k=document.getElementById('tsSound');if(k)k.textContent='🔊 sound on';return ctx};
+</script>
+<div id="tsSound" style="position:fixed;right:12px;bottom:12px;z-index:9;background:#f4d35e;color:#111;font:bold 14px sans-serif;padding:8px 12px;border-radius:20px;pointer-events:none">🔇 tap/click for sound · iPhone: also check volume</div>
+<script>
 const N=101,c=document.getElementById('c'),x=c.getContext('2d'),g=new Uint32Array(N*N),img=x.createImageData(N,N);
 const pal=[[27,23,18],[92,70,48],[176,132,80],[236,214,160]];let ac,down=null;
-function tick(n){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=180+Math.min(n,400)*4;v.gain.setValueAtTime(.05,ac.currentTime);v.gain.exponentialRampToValueAtTime(1e-4,ac.currentTime+.08);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.1)}
+function tick(n){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=180+Math.min(n,400)*4;v.gain.setValueAtTime(.3,ac.currentTime);v.gain.exponentialRampToValueAtTime(1e-4,ac.currentTime+.15);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.17)}
 function drop(i){g[i]++;let st=[i],n=0;while(st.length){const k=st.pop();if(g[k]<4)continue;g[k]-=4;n++;const r=k/N|0,q=k%N;for(const[a,b]of[[r-1,q],[r+1,q],[r,q-1],[r,q+1]])if(a>=0&&b>=0&&a<N&&b<N){const j=a*N+b;if(++g[j]>=4)st.push(j)}if(g[k]>=4)st.push(k)}if(n>8)tick(n)}
 function draw(){for(let i=0;i<N*N;i++){const p=pal[Math.min(g[i],3)];img.data.set([...p,255],i*4)}x.putImageData(img,0,0)}
 function pos(e){const b=c.getBoundingClientRect();return((e.clientY-b.top)/b.height*N|0)*N+((e.clientX-b.left)/b.width*N|0)}
-c.onpointerdown=e=>{ac=ac||new AudioContext();down=pos(e)};c.onpointermove=e=>{if(down!==null)down=pos(e)};onpointerup=()=>down=null;
+c.onpointerdown=e=>{ac=__tsUnlock(ac||new AudioContext());down=pos(e)};c.onpointermove=e=>{if(down!==null)down=pos(e)};onpointerup=()=>down=null;
 (function f(){if(down!==null)for(let k=0;k<40;k++)drop(down);draw();requestAnimationFrame(f)})();
 </script>
