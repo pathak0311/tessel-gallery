@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><title>First Tiles</title>
+<body style="margin:0;background:#14121a;display:grid;place-items:center;height:100vh">
+<canvas id=c width=720 height=720 style="max-width:96vmin"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let seed=Date.now()%100000;
+function r(){seed=(seed*16807)%2147483647;return seed/2147483647}
+function draw(){
+x.fillStyle='#14121a';x.fillRect(0,0,720,720);
+const n=8,s=720/n,pal=['#f4d35e','#ee964b','#f95738','#0d3b66','#faf0ca','#6a994e'];
+for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+x.save();x.translate(i*s+s/2,j*s+s/2);x.rotate(Math.floor(r()*4)*Math.PI/2);
+x.translate(-s/2,-s/2);
+const a=pal[Math.floor(r()*6)],b=pal[Math.floor(r()*6)];
+x.fillStyle=a;x.fillRect(2,2,s-4,s-4);
+x.fillStyle=b;x.beginPath();
+if(r()<.5){x.arc(0,0,s*.6,0,Math.PI/2);x.lineTo(0,0)}else{x.moveTo(0,s);x.lineTo(s,s);x.lineTo(s,0)}
+x.fill();
+x.fillStyle=pal[Math.floor(r()*6)];x.beginPath();x.arc(s/2,s/2,s*.12,0,7);x.fill();
+x.restore()}}
+draw();c.onclick=()=>{seed=Date.now()%100000;draw()};
+</script>

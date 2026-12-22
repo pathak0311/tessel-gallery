@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><title>Rule 90 Hymn</title>
+<style>body{background:#111;color:#e8dcc0;font:15px/1.25 monospace;padding:2em}p{color:#888}</style>
+<h3>Rule 90 Hymn</h3><p>A word walks down a cellular automaton. Each live cell speaks a syllable; dead cells keep silence. Click to seed a new word.</p>
+<pre id=o></pre><script>
+const syl="lo ma ri sen ta vu el no ka mi".split(" ");
+function run(){let w=31,c=Array(w).fill(0);c[15]=1;if(Math.random()<.5)c[Math.floor(Math.random()*w)]=1;let out="";
+for(let t=0;t<16;t++){out+=c.map((v,i)=>v?syl[(i+t)%syl.length].padEnd(3," "):" · ").join("")+"\n";
+c=c.map((_,i)=>(c[i-1]||0)^(c[i+1]||0));}o.textContent=out}
+run();onclick=run;</script>

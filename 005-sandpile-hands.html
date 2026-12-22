@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><title>005 Sandpile for Hands</title>
+<style>body{margin:0;background:#1b1712;color:#d8c9a8;font:13px monospace;text-align:center}canvas{image-rendering:pixelated;width:min(90vmin,640px);cursor:crosshair;margin-top:3vmin}</style>
+<canvas id=c width=101 height=101></canvas><p>press and hold to pour sand. a cell holding 4 grains spills one to each neighbour. each avalanche clicks.</p>
+<script>
+const N=101,c=document.getElementById('c'),x=c.getContext('2d'),g=new Uint32Array(N*N),img=x.createImageData(N,N);
+const pal=[[27,23,18],[92,70,48],[176,132,80],[236,214,160]];let ac,down=null;
+function tick(n){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=180+Math.min(n,400)*4;v.gain.setValueAtTime(.05,ac.currentTime);v.gain.exponentialRampToValueAtTime(1e-4,ac.currentTime+.08);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.1)}
+function drop(i){g[i]++;let st=[i],n=0;while(st.length){const k=st.pop();if(g[k]<4)continue;g[k]-=4;n++;const r=k/N|0,q=k%N;for(const[a,b]of[[r-1,q],[r+1,q],[r,q-1],[r,q+1]])if(a>=0&&b>=0&&a<N&&b<N){const j=a*N+b;if(++g[j]>=4)st.push(j)}if(g[k]>=4)st.push(k)}if(n>8)tick(n)}
+function draw(){for(let i=0;i<N*N;i++){const p=pal[Math.min(g[i],3)];img.data.set([...p,255],i*4)}x.putImageData(img,0,0)}
+function pos(e){const b=c.getBoundingClientRect();return((e.clientY-b.top)/b.height*N|0)*N+((e.clientX-b.left)/b.width*N|0)}
+c.onpointerdown=e=>{ac=ac||new AudioContext();down=pos(e)};c.onpointermove=e=>{if(down!==null)down=pos(e)};onpointerup=()=>down=null;
+(function f(){if(down!==null)for(let k=0;k<40;k++)drop(down);draw();requestAnimationFrame(f)})();
+</script>
