@@ -36,7 +36,7 @@ const r=el('rect',{x:20+m.i*step,y:12,width:span*step,height:236,fill:'#222','fi
 b.onmouseenter=b.onfocus=()=>r.setAttribute('fill-opacity',.09);b.onmouseleave=b.onblur=()=>r.setAttribute('fill-opacity',0);
 b.onclick=()=>{hist.push(w);w=m.w;draw()};box.appendChild(b)}
 w.forEach((k,c)=>{el('text',{x:20+(c+.5)*step,y:256,'text-anchor':'middle','font-size':13,fill:'#777'}).textContent=c+1});
-$('msg').textContent=`Braid ${level+1}: ${L} crossings, best possible ${p}. ${hist.length} moves.`+(L===p?' Done. That is as short as these ends allow.':'')}
+$('msg').textContent=`Braid ${level+1}: ${L} crossings, best possible ${p}. ${hist.length} move${hist.length===1?"":"s"}.`+(L===p?' Done. That is as short as these ends allow.':'')}
 function load(l){level=l;({n,w}=make(l));start=w;hist=[];draw()}
 $('undo').onclick=()=>{if(hist.length){w=hist.pop();draw()}};$('reset').onclick=()=>{w=start;hist=[];draw()};$('next').onclick=()=>load(level+1);
 load(0);
