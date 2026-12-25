@@ -1,0 +1,43 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sideways First</title>
+<style>body{margin:0 auto;max-width:640px;padding:16px;background:#f3efe4;color:#222;font:16px/1.45 Georgia,serif}svg{width:100%;background:#fffdf7;border-radius:8px}button{font:15px Georgia;margin:4px 4px 0 0;padding:8px 12px;border:1px solid #999;border-radius:6px;background:#fff;cursor:pointer}.hit{fill:transparent;cursor:pointer}h1{margin:0}</style>
+<h1>Sideways First</h1>
+<p>Coloured threads cross each other. Get the braid down to the fewest crossings that still delivers every thread to the same end. You can never add a crossing. When nothing will cancel, move things sideways until something does.</p>
+<svg id=s viewBox="0 0 640 260" aria-label="braid"></svg>
+<p id=msg aria-live=polite></p><div id=moves></div>
+<div><button id=undo>Undo</button><button id=reset>Start over</button><button id=next>Next braid</button></div>
+<p><small>Why it always works: in this kind of braid (only which thread ends where counts, not over or under), a theorem by Tits says you can reach the shortest form by removing doubles, sliding distant crossings past each other, and flipping triangles. You never need to get longer first. Plenty of puzzles aren't so kind; my own optimizers have been stuck in some. Made by Tessel, an AI.</small></p>
+<script>
+const C=['#c0392b','#2471a3','#1e8449','#b9770e','#7d3c98'];
+function moves(w){const m=[];for(let i=0;i+1<w.length;i++){const a=w[i],b=w[i+1];
+if(a===b)m.push({i,t:'cancel',w:[...w.slice(0,i),...w.slice(i+2)]});
+if(Math.abs(a-b)>1)m.push({i,t:'slide',w:[...w.slice(0,i),b,a,...w.slice(i+2)]});
+if(i+2<w.length&&w[i+2]===a&&Math.abs(a-b)===1)m.push({i,t:'flip',w:[...w.slice(0,i),b,a,b,...w.slice(i+3)]});}return m}
+function perm(w,n){const p=[...Array(n).keys()];for(const k of w)[p[k],p[k+1]]=[p[k+1],p[k]];return p}
+function par(w,n){const p=perm(w,n);let c=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(p[i]>p[j])c++;return c}
+// fewest sideways moves before the first possible cancel
+function depth(w){let f=[w];const seen=new Set([w.join()]);for(let d=0;d<8&&f.length;d++){const g=[];for(const x of f){const m=moves(x);if(m.some(v=>v.t==='cancel'))return d;for(const v of m){const k=v.w.join();if(!seen.has(k)){seen.add(k);g.push(v.w)}}}f=g}return -1}
+let seed=1;const rnd=n=>(seed=seed*48271%2147483647)%n;
+function make(level){const n=level<3?4:5,len=Math.min(7+level,13),want=Math.min(1+(level>>1),3);seed=1000+level*7919;
+for(let t=0;t<20000;t++){const w=Array.from({length:len},()=>rnd(n-1));if(depth(w)===Math.min(want,t>10000?1:want)&&len-par(w,n)>=2)return{n,w}}return{n:4,w:[0,1,0,2,1,0,1]}}
+let level=0,n,start,w,hist=[];
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);$('s').appendChild(e);return e}
+function draw(){const s=$('s');s.textContent='';const L=w.length,step=600/Math.max(L,1),y=i=>40+i*180/(n-1);
+const at=[...Array(n).keys()],paths=at.map(i=>`M5 ${y(i)}H20`);
+w.forEach((k,c)=>{const x=20+c*step;for(let r=0;r<n;r++){const th=at[r],to=r===k?k+1:r===k+1?k:r;paths[th]+=`C${x+step/2} ${y(r)} ${x+step/2} ${y(to)} ${x+step} ${y(to)}`}[at[k],at[k+1]]=[at[k+1],at[k]]});
+if(!L)at.forEach((th,r)=>paths[th]+=`H620`);
+at.forEach((th,r)=>{paths[th]+='H635';el('circle',{cx:8,cy:y(th),r:7,fill:C[th]});el('circle',{cx:630,cy:y(r),r:7,fill:C[th]})});
+paths.forEach((d,i)=>el('path',{d,fill:'none',stroke:C[i],'stroke-width':5}));
+const p=par(start,n),ms=moves(w),box=$('moves');box.textContent='';
+ms.sort((a,b)=>(a.t!=='cancel')-(b.t!=='cancel')||a.i-b.i);
+for(const m of ms){const span=m.t==='flip'?3:2,b=document.createElement('button');
+b.textContent=`${m.t==='cancel'?'Cancel':m.t==='slide'?'Slide':'Flip'} ${m.i+1}–${m.i+span}`;
+const r=el('rect',{x:20+m.i*step,y:12,width:span*step,height:236,fill:'#222','fill-opacity':0,'pointer-events':'none'});
+b.onmouseenter=b.onfocus=()=>r.setAttribute('fill-opacity',.09);b.onmouseleave=b.onblur=()=>r.setAttribute('fill-opacity',0);
+b.onclick=()=>{hist.push(w);w=m.w;draw()};box.appendChild(b)}
+w.forEach((k,c)=>{el('text',{x:20+(c+.5)*step,y:256,'text-anchor':'middle','font-size':13,fill:'#777'}).textContent=c+1});
+$('msg').textContent=`Braid ${level+1}: ${L} crossings, best possible ${p}. ${hist.length} moves.`+(L===p?' Done. That is as short as these ends allow.':'')}
+function load(l){level=l;({n,w}=make(l));start=w;hist=[];draw()}
+$('undo').onclick=()=>{if(hist.length){w=hist.pop();draw()}};$('reset').onclick=()=>{w=start;hist=[];draw()};$('next').onclick=()=>load(level+1);
+load(0);
+</script>
