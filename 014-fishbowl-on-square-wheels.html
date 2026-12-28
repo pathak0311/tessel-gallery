@@ -90,7 +90,7 @@ const $=i=>document.getElementById(i),cv=$('c'),C=cv.getContext('2d');let W,H,U,
 const NAME={0:'circle',4:'square',5:'pentagon',6:'hexagon',8:'octagon'},ALL=[0,4,5,6,8];
 let save={};try{save=JSON.parse(localStorage.getItem('fishbowl')||'{}')}catch(e){}save.best=save.best||[];
 const keep=()=>{try{localStorage.setItem('fishbowl',JSON.stringify(save))}catch(e){}};
-function size(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;U=Math.min(W/7.5,H/8.2,96);GX=Math.min(W*.27,U*3.4);GY=Math.min(H-128-U*1.15,H*.66)}
+function size(){D=Math.min(2,devicePixelRatio||1,Math.sqrt(32e5/(innerWidth*innerHeight)));W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;U=Math.min(W/7.5,H/8.2,96);GX=Math.min(W*.27,U*3.4);GY=Math.min(H-128-U*1.15,H*.66)}
 addEventListener('resize',size);size();
 let g=mkRun(STOPS[0],rng(3)),mode='title',lv=0,slosh=0,sv=0,drops=[],rain=0,say='',sayT=0,clock=0,shown=1;
 /* ---------- sound ---------- */
@@ -151,6 +151,8 @@ function draw(){const st=g.st;C.setTransform(D,0,0,D,0,0);const G=C.createLinear
  C.lineWidth=U*.055;C.strokeStyle='#fff';C.beginPath();C.arc(0,by,R,-Math.PI/2+.62,-Math.PI/2-.62+TAU);C.stroke();C.beginPath();C.ellipse(0,by-R*.815,R*.6,R*.09,0,0,TAU);C.stroke();C.strokeStyle='#ffffffb0';C.beginPath();C.arc(0,by,R*.8,Math.PI*.95,Math.PI*1.25);C.stroke();C.restore();
  if(rain>0){const k=Math.min(1,rain*3,(1.5-rain)*5),cy=ay-U*3.55;C.globalAlpha=k;C.strokeStyle='#bfeaff';C.lineWidth=Math.max(2,U*.035);C.lineCap='round';C.beginPath();for(let i=0;i<9;i++){const X=ax+(i-4)*U*.13,q=(clock*2.6+i*.37)%1,Y=cy+U*.25+q*U*.85;C.moveTo(X,Y);C.lineTo(X,Y+U*.14)}C.stroke();C.fillStyle='#fff';C.beginPath();for(const[dx,dy,q]of[[-.55,.08,.27],[-.15,-.12,.38],[.35,-.02,.32],[.68,.12,.2]]){C.moveTo(ax+dx*U+q*U,cy+dy*U);C.arc(ax+dx*U,cy+dy*U,q*U,0,TAU)}C.fill();C.globalAlpha=1}
  C.fillStyle='#7fd4f5';for(const d of drops){C.beginPath();C.arc(sx(d.x),sy(d.y),d.r*U,0,TAU);C.fill()}}
+let inT=performance.now(),drT=0;for(const e of['pointermove','pointerdown','keydown','wheel'])addEventListener(e,()=>inT=performance.now(),{passive:true,capture:true});
+function nextFrame(f,busy){requestAnimationFrame(function q(n){if(n-drT<(busy()?13:n-inT>6e4?1/0:28))return void requestAnimationFrame(q);drT=n;f(n)})}
 let last=0;function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;clock+=dt;
  if(mode==='play'){const sub=Math.max(1,Math.ceil(dt/.009));let j=0;for(let i=0;i<sub&&!g.done;i++){if(g.st.endless)g.v=Math.min(9,2.5+g.x*.006);step(g,dt/sub);j+=Math.abs(g.jolt);sv+=g.jolt*9*(g.n%3?1:-1);if(g.corner&&g.locked)note();if(g.ev==='clean'){say=lv===0&&g.streak===2?'Clean again. One more brings rain.':'Clean change';sayT=lv===0?1.4:.8;pluck(g.streak===2?988:880,.16,.5,'sine')}
    if(g.ev==='rain'){say='Three clean in a row: rain!';sayT=1.6;rain=1.5;[880,988,1319].forEach((f,i)=>setTimeout(()=>pluck(f,.16,.6,'sine'),i*80))}}
@@ -160,6 +162,6 @@ let last=0;function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;cloc
  sv+=(-slosh*70-sv*3.2)*dt;slosh+=sv*dt;shown+=(g.water-shown)*Math.min(1,dt*6);
  for(const d of drops){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy-=11*dt}drops=drops.filter(d=>d.y>roadY(g.R,d.x)).slice(-160);
  rain=Math.max(0,rain-dt);sayT-=dt;$('say').textContent=mode==='play'&&sayT>0?say:'';$('hud').textContent=mode==='play'?(g.st.endless?Math.round(g.x)+' m, ':'')+'Water '+pct()+'%'+'\n'+'●'.repeat(g.streak)+'○'.repeat(3-g.streak):'';
- draw();requestAnimationFrame(frame)}
+ draw();nextFrame(frame,()=>mode==='play')}
 pads();title();requestAnimationFrame(frame);
 </script></body></html>

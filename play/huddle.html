@@ -79,7 +79,7 @@ const $=q=>document.querySelector(q),cv=$('#c'),X=cv.getContext('2d'),RM=matchMe
 const GOAL=[[12,24],[17,31],[28,48],[30,52],[35,58],[42,64],[52,74],[56,78]];
 let sv={s:[],b:0};try{sv=Object.assign(sv,JSON.parse(localStorage.huddle27||'{}'))}catch(e){}
 const save=()=>{try{localStorage.huddle27=JSON.stringify(sv)}catch(e){}};
-let mode='menu',W,H,K,OX,OY,D;function size(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;const wide=W>H&&mode!='menu',vh=wide?580:640;K=Math.min(W/400,H/vh);OX=(W-400*K)/2;OY=wide?H-640*K:(H-640*K)/2}addEventListener('resize',size);size();
+let mode='menu',W,H,K,OX,OY,D;function size(){D=Math.min(2,devicePixelRatio||1,Math.sqrt(32e5/(innerWidth*innerHeight)));W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;const wide=W>H&&mode!='menu',vh=wide?580:640;K=Math.min(W/400,H/vh);OX=(W-400*K)/2;OY=wide?H-640*K:(H-640*K)/2}addEventListener('resize',size);size();
 let S,lv=0,fw=[],fly=[],lit=[],fl=[],tr=[],show=0,dawn=0,endT=0,glow=0,shake=0;
 const flakes=Array.from({length:150},()=>({x:Math.random(),y:Math.random(),z:.4+Math.random()*.9}));
 const stars=Array.from({length:70},()=>[Math.random(),Math.random()*.3,Math.random()]);
@@ -154,6 +154,8 @@ function draw(T,dt){X.setTransform(D,0,0,D,0,0);const hor=OY+175*K,pr=S.L.t<1e8?
  // wind
  const wx=Math.cos(S.a),wy=Math.sin(S.a),sp=S.s*(S.gust>0?430:210);X.lineCap='round';X.strokeStyle='#fff';for(const f of flakes){f.x+=wx*sp*f.z*dt/W;f.y+=wy*sp*f.z*dt/(H-hor);f.x-=Math.floor(f.x);f.y-=Math.floor(f.y);const x=f.x*W,y=hor+f.y*(H-hor),l=(S.gust>0?26:9)*f.z*K;X.globalAlpha=.85*(1-dawn*.7);X.lineWidth=2.1*f.z*K;X.beginPath();X.moveTo(x,y);X.lineTo(x-wx*l,Math.max(hor,y-wy*l));X.stroke()}X.globalAlpha=1;
  if(mode=='play'&&S.warn){X.fillStyle='#1c2b57';X.font='700 '+19*K+'px system-ui';X.textAlign='center';X.fillText('Gust coming',OX+200*K,OY+222*K)}}
+let inT=performance.now(),drT=0;for(const e of['pointermove','pointerdown','keydown','wheel'])addEventListener(e,()=>inT=performance.now(),{passive:true,capture:true});
+function nextFrame(f,busy){requestAnimationFrame(function q(n){if(n-drT<(busy()?13:n-inT>6e4?1/0:28))return void requestAnimationFrame(q);drT=n;f(n)})}
 let last=performance.now();function loop(n){const dt=Math.min(.05,(n-last)/1e3);last=n;const T=n/1e3;
  if(mode!='end'){for(let i=0;i<2;i++)step(S,dt/2);if(mode=='menu')for(const p of S.ps){if(p.h<.35&&p.mode=='in')tap(S,p);p.h=Math.max(p.h,.05)}events()}
  let m=0;for(const p of S.ps){if(p.hop>0)p.hop-=dt;m+=p.mode=='in'?p.h:0;if(p.mode=='walk'&&(p.st=(p.st||0)+dt)>.13){p.st=0;p.sd=-(p.sd||1);tr.push({x:p.x+p.sd*4,y:p.y+9,t:0})}}glow+=(m/S.ps.length-glow)*Math.min(1,dt*3);
@@ -161,6 +163,6 @@ let last=performance.now();function loop(n){const dt=Math.min(.05,(n-last)/1e3);
  tr=tr.filter(f=>f.t<9);fw=fw.filter(f=>f.t<f.d);fl=fl.filter(f=>f.t<1);for(const f of fly){f.t+=dt/.75;if(f.t>=1)burst(f)}fly=fly.filter(f=>f.t<1);
  if(shake>0)shake-=dt;if(sayT>0&&(sayT-=dt)<=0)say('');if(wg)wg.gain.setTargetAtTime(mode=='play'?S.s*(S.gust>0?.5:.16):.07,ac.currentTime,.25);
  if(mode=='play'&&S.over){if(S.over>0)dawn=Math.min(1,dawn+dt*.7);endT+=dt;if(endT>2.1)done()}
- draw(T,dt);requestAnimationFrame(loop)}
+ draw(T,dt);nextFrame(loop,()=>mode=='play')}
 menu();requestAnimationFrame(loop);
 </script></body></html>
