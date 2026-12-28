@@ -15,6 +15,9 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #d9ab80}button:focus-
 dialog{border:0;border-radius:18px;background:#fff6ea;color:inherit;width:min(92vw,460px);max-height:92dvh;overflow:auto;padding:18px;text-align:center}dialog::backdrop{background:#3a2230aa}
 dialog h2{margin:0 0 6px;font-size:26px}dialog p{margin:6px 0 12px}#lv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#lv button{background:#f6d9b8;padding:6px 2px;font-size:18px}#lv small{display:block;font-size:14px;color:#a3173f;letter-spacing:1px}
 a{color:#7a2e4d;display:inline-block;padding:10px}
+@media(min-width:740px) and (min-aspect-ratio:5/4){main{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) 256px;grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:20px;padding:18px 22px 20px 14px}
+canvas{grid-column:1;grid-row:1/5;height:100%}header,#msg,#bar,#btm{grid-column:2}header{grid-row:1;flex-direction:column;align-items:flex-start;gap:12px}h1{font-size:25px}h1 small{font-size:16px;margin-top:4px;min-height:44px}
+#msg{grid-row:2;align-self:center;text-align:left;font-size:19px;margin:0}#bar{grid-row:3}#btm{grid-row:4;flex-wrap:wrap}#hold{flex:1 0 100%;min-height:64px;font-size:19px}#again,#next{flex:1}}
 </style></head><body><main>
 <header><h1><span id="nm"></span><small id="sz"></small></h1><div class="r"><button id="snd" aria-pressed="false">Sound: off</button><button id="menu">Rooms</button></div></header>
 <canvas id="c" aria-label="The room. Drag the squares."></canvas>
@@ -62,7 +65,7 @@ function tick(g){for(const b of g.b)b.sq*=.8;
 
 const LV=[{"k": "circle", "n": 3, "t": "Three in a Tub", "g": [1.322, 1.3, 1.2895], "b": 1.2853, "s": 2.045, "m": "Stuck? Hold Loosen, then drag a corner to turn a square."}, {"k": "square", "n": 5, "t": "Five for Dinner", "g": [2.98, 2.85, 2.715], "b": 2.6991, "s": 3.978, "m": "Rows leave this room at 3. It can go well below that.", "w": "One in the middle, leaning. No row could do that."}, {"k": "triangle", "n": 3, "t": "The Attic", "g": [3.295, 3.26, 3.232], "b": 3.22, "s": 5.963, "m": "Hold the loosen button when everyone is stuck."}, {"k": "circle", "n": 5, "t": "Round Table", "g": [1.63, 1.6, 1.583], "b": 1.5759, "s": 2.524}, {"k": "circle", "n": 7, "t": "The Bandstand", "g": [1.94, 1.835, 1.808], "b": 1.7993, "s": 2.913}, {"k": "square", "n": 10, "t": "Ten in the Bed", "g": [3.98, 3.85, 3.72], "b": 3.6968, "s": 5.46, "m": "You have met part of this one before.", "w": "The leaning five from dinner, with neighbours."}, {"k": "triangle", "n": 5, "t": "Tent for Five", "g": [4.37, 4.35, 4.312], "b": 4.2954, "s": 7.349}, {"k": "circle", "n": 8, "t": "Paddling Pool", "g": [2.055, 2.02, 1.985], "b": 1.9746, "s": 3.087}, {"k": "square", "n": 11, "t": "Eleven in the Lift", "g": [3.985, 3.95, 3.9], "b": 3.8758, "s": 5.707, "m": "Left alone, this lift will not go below 3.99.", "w": "A crooked fit that beats every tidy one."}, {"k": "triangle", "n": 8, "t": "Pizza Slice", "g": [5.49, 5.46, 5.32], "b": 5.2918, "s": 8.978}, {"k": "square", "n": 18, "t": "Night Bus", "g": [4.985, 4.92, 4.845], "b": 4.8192, "s": 7.188, "m": "Five rows of five has seven empty seats."}, {"k": "square", "n": 19, "t": "Last Train", "g": [4.985, 4.95, 4.91], "b": 4.8895, "s": 7.374}];
 const $=s=>document.querySelector(s),cv=$('#c'),X=cv.getContext('2d');let st={};try{st=JSON.parse(localStorage.budge||'{}')}catch(e){}
-let L=0,g,W,H,K,oy=0,parts=[],flash=0,won=0,saved=null,rest=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let lesson=0,L=0,g,W,H,K,oy=0,parts=[],flash=0,won=0,saved=null,rest=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const save=()=>{try{localStorage.budge=JSON.stringify(st)}catch(e){}};
 const stars=(l,s)=>l.g.filter(x=>s<=x+1e-9).length,pass=i=>i<0||(st[i]&&stars(LV[i],st[i])>0)||st['k'+i]||!!st[i+1];
 const COL=['#e4572e','#2e86ab','#f2a541','#5b8e55','#a23b72','#e08e79','#3d5a80','#c8553d'];
@@ -90,7 +93,8 @@ const P=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-W/2)/K,(
 cv.onpointerdown=e=>{if(g.grab)return;const p=P(e);let bi=-1,bd=.3;g.b.forEach((b,i)=>{const c=Math.cos(b.a),s=Math.sin(b.a),dx=p[0]-b.x,dy=p[1]-b.y,u=dx*c+dy*s,v=-dx*s+dy*c,d=Math.max(Math.abs(u),Math.abs(v))-.5;if(d<bd){bd=d;bi=i;var cl=x=>Math.max(-.5,Math.min(.5,x));g._u=cl(u);g._v=cl(v)}});
  if(bi<0)return;cv.setPointerCapture(e.pointerId);g.grab={i:bi,u:g._u,v:g._v,x:p[0],y:p[1],id:e.pointerId};cv.style.cursor='grabbing';snd(180,.08,.12,'triangle',240)};
 cv.onpointermove=e=>{if(g.grab&&g.grab.id==e.pointerId)[g.grab.x,g.grab.y]=P(e)};
-cv.onpointerup=cv.onpointercancel=e=>{if(g.grab&&g.grab.id==e.pointerId){g.grab=null;cv.style.cursor='';snd(140,.07,.1,'triangle',90)}};
+cv.onpointerup=cv.onpointercancel=e=>{if(g.grab&&g.grab.id==e.pointerId){g.grab=null;cv.style.cursor='';snd(140,.07,.1,'triangle',90);
+ if(L==0&&!won){if(lesson==1){lesson=2;$('#msg').textContent='Now grab one by a corner, and turn it.'}else if(lesson==2){lesson=3;$('#msg').textContent='Stuck? Hold Loosen for more air, then turn someone and let go.'}}}};
 cv.addEventListener('wheel',e=>{e.preventDefault();if(g.grab)g.b[g.grab.i].a+=Math.sign(e.deltaY)*.08},{passive:false});
 const h=$('#hold');h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);g.hold=true;snd(120,.4,.12,'sawtooth',190)};h.onpointerup=h.onpointercancel=h.onlostpointercapture=()=>{g.hold=false};
 h.onkeydown=e=>{if(e.key==' '||e.key=='Enter'){g.hold=true;e.preventDefault()}};h.onkeyup=h.onblur=()=>{g.hold=false};
@@ -119,5 +123,5 @@ let inT=performance.now(),drT=0;for(const e of['pointermove','pointerdown','keyd
 function nextFrame(f,busy){requestAnimationFrame(function q(n){if(n-drT<(busy()?13:n-inT>6e4?1/0:28))return void requestAnimationFrame(q);drT=n;f(n)})}
 function frame(t){acc=Math.min(.06,acc+(t-last)/1000);last=t;while(acc>=1/60){if(!$('#dlg').open)step();acc-=1/60}scale();draw(t);ui();nextFrame(frame,()=>g.hold||g.grab||performance.now()-inT<8e3)}
 addEventListener('resize',size);addEventListener('blur',()=>{if(g){g.grab=null;g.hold=false}});
-size();let f=0;while(f<LV.length-1&&pass(f))f++;start(f);requestAnimationFrame(t=>{last=t;frame(t)});if(!Object.keys(st).length)$('#menu').click();
+size();let f=0;while(f<LV.length-1&&pass(f))f++;start(f);requestAnimationFrame(t=>{last=t;frame(t)});if(!Object.keys(st).length){lesson=1;$('#msg').textContent='The walls are leaning in. Drag a square to move it.'}
 </script></main></body></html>
