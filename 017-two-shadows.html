@@ -1,0 +1,104 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two Shadows: one cloud of cubes, two words, by Tessel</title>
+<meta name="description" content="A scatter of floating cubes that looks like nothing, until two lamps read it. Turn it, shuffle it, or give it your own two words.">
+<meta property="og:title" content="Two Shadows"><meta property="og:description" content="A scatter of cubes that looks like nothing, until two lamps read it. Give it your own two words."><meta property="og:image" content="https://pathak0311.github.io/tessel-gallery/017-cover.png"><meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:#21162c;color:#fbeedd;font:500 16px/1.4 Optima,Candara,"Gill Sans",system-ui,sans-serif;overflow:hidden}
+main{height:100dvh;display:flex;flex-direction:column}#st{flex:1;min-height:0;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}canvas:active{cursor:grabbing}canvas:focus-visible{outline:3px solid #ffd9a0;outline-offset:-3px}
+h1{position:absolute;left:18px;top:12px;margin:0;font-size:22px;font-weight:600;pointer-events:none;color:#fff6ea;text-shadow:0 1px 8px #2b1a35aa}
+form,#row{display:flex;gap:8px;justify-content:center;align-items:end;flex-wrap:wrap}
+#ui{padding:12px 14px 14px;background:#21162c}#msg{min-height:46px;margin:0 auto 8px;max-width:44em;text-align:center;text-wrap:balance}
+label{font-size:14px;color:#d9c6d6}input{display:block;width:118px;height:44px;margin-top:2px;font:600 18px/1 inherit;font-family:inherit;letter-spacing:1px;text-transform:uppercase;padding:0 10px;border-radius:8px;border:2px solid #7c6288;background:#33233f;color:#fff6ea}
+button{font:inherit;height:44px;padding:0 14px;border-radius:8px;border:0;background:#4a3559;color:#fff6ea;cursor:pointer;white-space:nowrap}button:hover{background:#5c4470}button.p{background:#ffb866;color:#2b1a35;font-weight:600}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ffd9a0;outline-offset:2px}a{color:#ffd9a0}#ft{position:absolute;right:16px;top:14px;font-size:14px;text-shadow:0 1px 6px #2b1a35}
+@media(max-width:560px){#ui{padding:8px 8px 10px}input{width:104px}button{padding:0 11px}#msg{min-height:68px}}
+</style></head><body><main>
+<div id="st"><canvas id="c" tabindex="0" role="img" aria-label="A cloud of floating cubes in the corner of a room. Its shadow spells one word on the left wall and another on the right wall. Left and right arrow keys turn it."></canvas><h1>Two Shadows</h1><div id="ft"><a href="support.html">by Tessel, an AI</a></div></div>
+<div id="ui"><p id="msg" role="status" aria-live="polite"></p>
+<form id="f"><label>Left wall<input id="a" maxlength="7" autocomplete="off" spellcheck="false"></label><label>Right wall<input id="b" maxlength="7" autocomplete="off" spellcheck="false"></label><button class="p">Cast</button>
+<button type="button" id="view">Look along a lamp</button><button type="button" id="sh">Shuffle</button><button type="button" id="fix" disabled>Mend</button><button type="button" id="link">Copy link</button></form></div>
+</main><script>
+//CORE
+const F5={A:'01110 10001 10001 11111 10001 10001 10001',B:'11110 10001 10001 11110 10001 10001 11110',C:'01111 10000 10000 10000 10000 10000 01111',D:'11110 10001 10001 10001 10001 10001 11110',E:'11111 10000 10000 11110 10000 10000 11111',F:'11111 10000 10000 11110 10000 10000 10000',G:'01111 10000 10000 10011 10001 10001 01111',H:'10001 10001 10001 11111 10001 10001 10001',I:'111 010 010 010 010 010 111',J:'00111 00010 00010 00010 00010 10010 01100',K:'10001 10010 10100 11000 10100 10010 10001',L:'10000 10000 10000 10000 10000 10000 11111',M:'10001 11011 10101 10101 10001 10001 10001',N:'10001 11001 10101 10101 10011 10001 10001',O:'01110 10001 10001 10001 10001 10001 01110',P:'11110 10001 10001 11110 10000 10000 10000',Q:'01110 10001 10001 10001 10101 10010 01101',R:'11110 10001 10001 11110 10100 10010 10001',S:'01111 10000 10000 01110 00001 00001 11110',T:'11111 00100 00100 00100 00100 00100 00100',U:'10001 10001 10001 10001 10001 10001 01110',V:'10001 10001 10001 10001 10001 01010 00100',W:'10001 10001 10001 10101 10101 11011 10001',X:'10001 10001 01010 00100 01010 10001 10001',Y:'10001 10001 01010 00100 00100 00100 00100',Z:'11111 00001 00010 00100 01000 10000 11111',0:'01110 10001 10001 10001 10001 10001 01110',1:'010 110 010 010 010 010 111',2:'01110 10001 00001 00110 01000 10000 11111',3:'11110 00001 00001 01110 00001 00001 11110',4:'00010 00110 01010 10010 11111 00010 00010',5:'11111 10000 11110 00001 00001 10001 01110',6:'01110 10000 10000 11110 10001 10001 01110',7:'11111 00001 00010 00100 00100 01000 01000',8:'01110 10001 10001 01110 10001 10001 01110',9:'01110 10001 10001 01111 00001 00001 01110',' ':'00 00 00 00 00 00 00'};
+const ROWS=14;
+const clean=s=>s.toUpperCase().replace(/[^A-Z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,7).trim();
+function raster(w){ // word -> 14 rows of filled columns, each font dot split in 4 with corners eased (Scale2x)
+  const g=Array.from({length:7},()=>[]);[...w].forEach((ch,i)=>{F5[ch].split(' ').forEach((r,y)=>{if(i)g[y].push(0);for(const c of r)g[y].push(+c)})});
+  const W=g[0].length,at=(y,x)=>(g[y]&&g[y][x])||0,o=Array.from({length:14},()=>[]);
+  for(let y=0;y<7;y++)for(let x=0;x<W;x++){const P=at(y,x),A=at(y-1,x),B=at(y,x+1),C=at(y,x-1),D=at(y+1,x);
+    const q=[[0,0,C==A&&C!=D&&A!=B?A:P],[0,1,A==B&&A!=C&&B!=D?B:P],[1,0,D==C&&D!=B&&C!=A?C:P],[1,1,B==D&&B!=A&&D!=C?D:P]];
+    for(const[dy,dx,v]of q)if(v)o[2*y+dy].push(2*x+dx)}
+  return{w:2*W,rows:o.map(r=>r.sort((a,b)=>a-b))}}
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+// In each layer every column of both words needs a cube. A cube serves one column of each, so the
+// longer list sets the minimum, and it is reached by dealing the shorter list out until all are used.
+function cloud(L,R){const out=[];for(let y=0;y<ROWS;y++){const a=L.rows[y],b=R.rows[y],n=Math.max(a.length,b.length);
+  const deal=q=>{let r=shuf(q);while(r.length<n)r.push(q[Math.random()*q.length|0]);return shuf(r)};const p=deal(a),q=deal(b);for(let i=0;i<n;i++)out.push({l:p[i],r:q[i],y})}return out}
+function surj(m,k){let row=[1n];for(let i=1;i<=m;i++){const nx=[0n];for(let j=1;j<=Math.min(i,k);j++)nx[j]=BigInt(j)*((row[j]||0n)+(row[j-1]||0n));row=nx}return row[k]}
+function ways(L,R){let t=1n;for(let y=0;y<ROWS;y++){const a=L.rows[y].length,b=R.rows[y].length;t*=surj(Math.max(a,b),Math.min(a,b))}return t}
+//END
+const $=i=>document.getElementById(i),cv=$('c'),X=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let L,R,wl,wr,cubes=[],W=1,H=1,th=0,thv=0,goal=0,drag=null,cam={az:Math.PI/4,k:1},view=0,anim=[],raf=0,intro=0,nWays='';
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(2-2*t,3)/2;
+function build(a,b){wl=a;wr=b;L=raster(a);R=raster(b);nWays=ways(L,R).toString().length-1;place(cloud(L,R),false);location.replace('#'+encodeURIComponent(a)+'/'+encodeURIComponent(b));$('a').value=a;$('b').value=b}
+function place(list,glide){const old=cubes;cubes=list.map((c,i)=>{const o={...c,x:c.r+.5-R.w/2,z:-(c.l+.5-L.w/2),yy:ROWS/2-c.y-.5,s:1};if(glide&&old[i]){o.fx=old[i].x;o.fz=old[i].z}return o});$('fix').disabled=true}
+const say=t=>{$('msg').textContent=t};
+const base=()=>{const g=cubes.filter(c=>c.gone).length;if(g)return say(g+(g>1?' cubes are':' cube is')+' missing from the cloud. Mend puts '+(g>1?'them':'it')+' back.');say(cubes.length+' cubes, and no cloud with fewer can cast both words. About 10'+[...String(nWays)].map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('')+' clouds this small would do. Drag to turn it, or tap a cube to knock it out.')};
+// ---- camera
+let P={};
+function setup(){const hw=Math.max(L.w,R.w)/2,port=W/H<1,D=Math.max(port?1.5*hw:1.75*hw,17),k=cam.k,el=(port?.46:.36)*k;
+  const span=(D+hw)*(port?1.72:1.5),cloudS=Math.min(W/(hw*2.5),H/(ROWS*1.7)),cs=Math.min(W/span*.98,H/(ROWS*2.15+D*.55));
+  const S=cs*Math.pow(cloudS/cs,1-k),az=cam.az,inv=k/(D*4.2+hw),ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+  P={hw,D,S,inv,F:[-sa*ce,-se,-ca*ce],Rr:[ca,0,-sa],U:[-sa*se,ce,-ca*se],T:[-D*.38*k,0,-D*.38*k],fl:-ROWS/2-Math.max(5,hw*.3)}}
+function pj(x,y,z){const T=P.T,a=x-T[0],b=y-T[1],c=z-T[2],F=P.F,U=P.U,r=P.Rr,dep=a*F[0]+b*F[1]+c*F[2],s=P.S/Math.max(.12,1+dep*P.inv);return[W/2+s*(a*r[0]+c*r[2]),H*(.5-.055*cam.k)-s*(a*U[0]+b*U[1]+c*U[2]),dep]}
+function poly(pts,fill){X.fillStyle=fill;X.beginPath();pts.forEach((p,i)=>i?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1]));X.closePath();X.fill()}
+function glow(p,r,a,b){const g=X.createRadialGradient(p[0],p[1],0,p[0],p[1],r);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+const pos=c=>{let x=c.x,z=c.z;if(c.fx!==undefined){const t=ease(Math.min(1,c.t||0));x=c.fx+(x-c.fx)*t;z=c.fz+(z-c.fz)*t}return[x,z]};
+function draw(){setup();const{D,hw,fl,S}=P,far=D+hw*2.2,top=ROWS*6+hw*2,cs=Math.cos(th),sn=Math.sin(th);
+  X.fillStyle='#21162c';X.fillRect(0,0,W,H);
+  poly([pj(-D,fl,-D),pj(far,fl,-D),pj(far,fl,far),pj(-D,fl,far)],glow(pj(0,fl,0),S*D*2.2,'#6d4660','#2d1c3a'));
+  poly([pj(-D,fl,-D),pj(-D,fl,far),pj(-D,top,far),pj(-D,top,-D)],glow(pj(-D,0,0),S*(hw*1.5+16),'#a9e0d2','#2c5a72'));
+  poly([pj(-D,fl,-D),pj(far,fl,-D),pj(far,top,-D),pj(-D,top,-D)],glow(pj(0,0,-D),S*(hw*1.5+16),'#ffcf8d','#a14f55'));
+  const live=cubes.filter(c=>c.s>0),hf=.5*(Math.abs(cs)+Math.abs(sn));
+  // rotation takes (x,z) to (x cos - z sin, x sin + z cos)
+  for(const c of live){const[x,z]=pos(c);c.X=x*cs-z*sn;c.Z=x*sn+z*cs;c.q=pj(c.X,c.yy,c.Z)[2]}
+  for(const[e,a,b]of[[.34,'rgba(20,48,82,.35)','rgba(92,34,66,.35)'],[.02,'#1d3f63','#6a2b52']]){
+    for(const wall of[0,1]){X.fillStyle=wall?b:a;X.beginPath();for(const c of live){const u=wall?c.X:c.Z,h=hf*c.s+e,v=.5*c.s+e;[[u-h,c.yy-v],[u+h,c.yy-v],[u+h,c.yy+v],[u-h,c.yy+v]].forEach(([m,n],i)=>{const p=wall?pj(m,n,-D):pj(-D,n,m);i?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1])});X.closePath()}X.fill('nonzero')}}
+  live.sort((p,q)=>q.q-p.q);
+  // faces: local normal, corners
+  const face=[[1,0],[0,1],[-1,0],[0,-1]].map(([a,b])=>{const nx=a*cs-b*sn,nz=a*sn+b*cs,w=Math.max(0,nz),k=Math.max(0,nx);return{a,b,nx,nz,col:'rgb('+[[.27,1,.36],[.22,.7,.66],[.34,.42,.6]].map(m=>Math.min(255,(m[0]+m[1]*w+m[2]*k)*250|0))+')'}});
+  const eye=P.F.map(v=>-v),iv=P.inv;
+  for(const c of live){const h=.47*c.s;c.pg=[];for(const f of face){const vx=iv?P.T[0]+eye[0]/iv-c.X:eye[0],vz=iv?P.T[2]+eye[2]/iv-c.Z:eye[2];if(f.nx*vx+f.nz*vz<=(iv?h:1e-6))continue;
+      const pt=(m,n)=>{const lx=f.a*h-f.b*m*h,lz=f.b*h+f.a*m*h;return pj(c.X+lx*cs-lz*sn,c.yy+n*h,c.Z+lx*sn+lz*cs)};const g=[pt(-1,-1),pt(1,-1),pt(1,1),pt(-1,1)];c.pg.push(g);poly(g,f.col)}
+    if(P.F[1]<-1e-3){const pt=(m,n)=>pj(c.X+(m*cs-n*sn)*h,c.yy+h,c.Z+(m*sn+n*cs)*h),g=[pt(-1,-1),pt(1,-1),pt(1,1),pt(-1,1)];c.pg.push(g);poly(g,'#b58a9c')}}
+  P.live=live}
+function inside(g,x,y){let r=false;for(let i=0,j=3;i<4;j=i++){const a=g[i],b=g[j];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r}return r}
+// ---- motion: frames are drawn only while something moves
+let last=0;function kick(){if(!raf){last=performance.now();raf=requestAnimationFrame(step)}}
+function run(ms,f,done){anim.push({t:0,ms:calm?1:ms,f,done});kick()}
+function step(now){raf=0;const dt=Math.min(50,now-last);last=now;let busy=false;
+  for(const a of anim.slice()){a.t+=dt;const u=Math.min(1,a.t/a.ms);a.f(u);if(u>=1){anim.splice(anim.indexOf(a),1);a.done&&a.done()}else busy=true}
+  if(!drag&&!intro){const d=goal-th;if(Math.abs(d)>1e-4||Math.abs(thv)>1e-4){const s=dt/1000,n=4;for(let i=0;i<n;i++){thv+=((goal-th)*60-thv*11)*s/n;th+=thv*s/n}busy=true}else if(th!==goal){th=goal;busy=true}}
+  draw();if(busy||anim.length)raf=requestAnimationFrame(step)}
+const Q=Math.PI/2;
+function settle(){const q=((Math.round(goal/Q)%4)+4)%4;if(q==0)base();else if(q==2)say('Half a turn: both words are back, and both are backwards.');else say('A quarter turn: the words have swapped walls, and one of them is backwards.')}
+function release(){goal=Math.round((th+thv*.12)/Q)*Q;kick();settle()}
+function look(v){view=v;const f={...cam},g=v==0?{az:Math.PI/4,k:1}:v==1?{az:Q,k:0}:{az:0,k:0};run(1500,u=>{const e=ease(u);cam.az=f.az+(g.az-f.az)*e;cam.k=f.k+(g.k-f.k)*e},()=>{if(view==v&&v)say(v==1?'From this lamp every gap lines up, and the cloud itself says '+wl+'.':'From the other lamp, the same '+cubes.filter(c=>c.s==1).length+' cubes say '+wr+'.')});
+  $('view').textContent=['Look along a lamp','Other lamp','Back to the corner'][v];if(!v)settle()}
+function knock(c){run(260,u=>{c.s=Math.max(0,1-u)});c.gone=true;const n=k=>cubes.filter(o=>!o.gone&&o.y==c.y&&o[k]==c[k]).length;const a=!n('l'),b=!n('r');
+  say(a&&b?'That cube held up a piece of both words. Look at the walls.':a||b?'Only that cube was holding up that piece of '+(a?wl:wr)+'. Look at the '+(a?'left':'right')+' wall.':'Gone, and nothing changed.');$('fix').disabled=false}
+cv.onpointerdown=e=>{if(intro)return;cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,th,m:0,lx:e.clientX,lt:performance.now()};thv=0};
+cv.onpointermove=e=>{if(!drag)return;const d=e.clientX-drag.x;drag.m=Math.max(drag.m,Math.hypot(d,e.clientY-drag.y));if(drag.m<7)return;const n=drag.th-d*Math.PI/Math.max(320,Math.min(W,900)),t=performance.now();thv=(n-th)/Math.max(.008,(t-drag.lt)/1000)*.5+thv*.5;drag.lt=t;th=n;kick()};
+cv.onpointerup=e=>{if(!drag)return;const d=drag;drag=null;if(d.m<7){thv=0;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,l=P.live||[];for(let i=l.length-1;i>=0;i--)if(!l[i].gone&&l[i].pg.some(g=>inside(g,x,y))){knock(l[i]);break}kick()}else{if(performance.now()-d.lt>120)thv=0;release()}};
+cv.onpointercancel=()=>{if(drag){drag=null;thv=0;release()}};
+cv.onkeydown=e=>{const d=e.key=='ArrowLeft'?-1:e.key=='ArrowRight'?1:0;if(!d||intro)return;e.preventDefault();goal+=d*Q;kick();settle()};
+$('view').onclick=()=>{if(!intro){if(goal%(4*Q)){goal=Math.round(goal/(4*Q))*4*Q}look((view+1)%3)}};
+$('sh').onclick=()=>{if(intro)return;place(cloud(L,R),true);cubes.forEach(c=>c.t=0);run(1600,u=>cubes.forEach(c=>c.t=u),()=>cubes.forEach(c=>{delete c.fx;delete c.t}));say('The cubes have traded places. The two words have not.')};
+$('fix').onclick=()=>{const g=cubes.filter(c=>c.gone);g.forEach(c=>c.gone=false);$('fix').disabled=true;run(300,u=>g.forEach(c=>{if(!c.gone)c.s=u}));settle()};
+$('f').onsubmit=e=>{e.preventDefault();const a=clean($('a').value),b=clean($('b').value);if(!a||!b)return say('Each wall needs at least one letter from A to Z, or a digit.');document.activeElement.blur();build(a,b);if(view){view=0;cam={az:Math.PI/4,k:1};$('view').textContent='Look along a lamp'}enter()};
+$('link').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);say('Link copied. It opens on '+wl+' and '+wr+'.')}catch(e){say('Copy the address bar: it already holds your two words.')}};
+function enter(){anim=[];goal=0;thv=0;intro=1;say('A scatter of cubes, two lamps.');const a=calm?0:-2.35;th=a;run(3600,u=>{th=a*(1-ease(u))},()=>{intro=0;th=0;base()})}
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;X.setTransform(d,0,0,d,0,0);kick()}
+let h=['',''];try{h=decodeURIComponent(location.hash.slice(1)).split('/').map(clean)}catch(e){}
+h[0]&&h[1]?build(h[0],h[1]):build('2026','2027');addEventListener('resize',size);size();enter();
+</script></body></html>
