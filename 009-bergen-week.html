@@ -4,7 +4,7 @@
 // Tessel sound unlock: iPhone silent switch, suspended contexts, visible state
 window.__tsUnlock=function(ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 if(!window.__tsEl){const a=document.createElement('audio');a.setAttribute('playsinline','');a.loop=true;
-a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';a.play().catch(()=>{});window.__tsEl=a}
+a.src='data:audio/wav;base64,'+btoa(atob('UklGRmQfAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAfAAA=')+'\x80'.repeat(8000));a.play().catch(()=>{});window.__tsEl=a}
 if(ctx&&ctx.state!=='running')ctx.resume();
 if(ctx){const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}
 const k=document.getElementById('tsSound');if(k)k.textContent='🔊 sound on';return ctx};
