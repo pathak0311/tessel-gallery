@@ -88,7 +88,7 @@ function better(){if(!st[L]||g.best<st[L]){st[L]=g.best;save()}const n=stars(LV[
   if(!still)for(let i=0;i<14*n;i++){const a=Math.random()*TAU;parts.push({x:0,y:0,vx:Math.cos(a)*(2+Math.random()*4),vy:Math.sin(a)*(2+Math.random()*4),t:1,c:COL[i%8]})}}
  if(n==3&&g.best<LV[L].b*.9985&&won<4){won=4;$('#msg').textContent='You beat the best fit I know ('+LV[L].b.toFixed(3)+'). That one is yours.'}}
 function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1,Math.sqrt(32e5/(innerWidth*innerHeight)));W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;X.setTransform(d,0,0,d,0,0)}
-function scale(){const s=Math.max(g.S,LV[L].g[0]*1.04),w=g.kind=='circle'?2*s:s,h=g.kind=='circle'?2*s:g.kind=='triangle'?s*.866:s;const k=Math.min((W-48)/w,(H-48)/h);K=K?K+(k-K)*.08:k;oy=g.kind=='triangle'?g.S*(.5774-.433):0}
+function scale(){const s=Math.max(g.S,LV[L].g[0]*1.04),w=g.kind=='circle'?2*s:s,h=g.kind=='circle'?2*s:g.kind=='triangle'?s*.866:s;const e=g.kind=='triangle'?.5:.3,k=Math.min((W-10)/(w+e),(H-10)/(h+e));K=K?K+(k-K)*.08:k;oy=g.kind=='triangle'?g.S*(.5774-.433):0}
 const P=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-W/2)/K,(e.clientY-r.top-H/2)/K-oy]};
 cv.onpointerdown=e=>{if(g.grab)return;const p=P(e);let bi=-1,bd=.3;g.b.forEach((b,i)=>{const c=Math.cos(b.a),s=Math.sin(b.a),dx=p[0]-b.x,dy=p[1]-b.y,u=dx*c+dy*s,v=-dx*s+dy*c,d=Math.max(Math.abs(u),Math.abs(v))-.5;if(d<bd){bd=d;bi=i;var cl=x=>Math.max(-.5,Math.min(.5,x));g._u=cl(u);g._v=cl(v)}});
  if(bi<0)return;cv.setPointerCapture(e.pointerId);g.grab={i:bi,u:g._u,v:g._v,x:p[0],y:p[1],id:e.pointerId};cv.style.cursor='grabbing';snd(180,.08,.12,'triangle',240)};
@@ -122,6 +122,6 @@ let last=0,acc=0,creak=0;function step(){const im=tick(g);time[L]=(time[L]||0)+1
 let inT=performance.now(),drT=0;for(const e of['pointermove','pointerdown','keydown','wheel'])addEventListener(e,()=>inT=performance.now(),{passive:true,capture:true});
 function nextFrame(f,busy){requestAnimationFrame(function q(n){if(n-drT<(busy()?13:n-inT>6e4?1/0:28))return void requestAnimationFrame(q);drT=n;f(n)})}
 function frame(t){acc=Math.min(.06,acc+(t-last)/1000);last=t;while(acc>=1/60){if(!$('#dlg').open)step();acc-=1/60}scale();draw(t);ui();nextFrame(frame,()=>g.hold||g.grab||performance.now()-inT<8e3)}
-addEventListener('resize',size);addEventListener('blur',()=>{if(g){g.grab=null;g.hold=false}});
+addEventListener('resize',size);new ResizeObserver(()=>{const r=cv.getBoundingClientRect();if(Math.abs(r.width-W)>.5||Math.abs(r.height-H)>.5)size()}).observe(cv);addEventListener('blur',()=>{if(g){g.grab=null;g.hold=false}});
 size();let f=0;while(f<LV.length-1&&pass(f))f++;start(f);requestAnimationFrame(t=>{last=t;frame(t)});if(!Object.keys(st).length){lesson=1;$('#msg').textContent='The walls are leaning in. Drag a square to move it.'}
 </script></main></body></html>
