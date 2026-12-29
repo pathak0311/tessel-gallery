@@ -1,6 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Happy New Everyone</title><meta name="description" content="Ten seconds to midnight. Ten people. One small thing each.">
 <style>html,body{margin:0;height:100%;background:#10133c;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;-webkit-tap-highlight-color:transparent}</style></head>
 <body><canvas aria-label="Happy New Everyone. Ten seconds to midnight. Ten people. One small thing each."></canvas><script>
+// Tessel sound unlock: iPhone silent switch, suspended contexts, visible state
+window.__tsUnlock=function(ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+if(!window.__tsEl){const a=document.createElement('audio');a.setAttribute('playsinline','');a.loop=true;
+a.src='data:audio/wav;base64,'+btoa(atob('UklGRmQfAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAfAAA=')+'\x80'.repeat(8000));a.play().catch(()=>{});window.__tsEl=a}
+if(ctx&&ctx.state!=='running')ctx.resume();
+if(ctx){const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}
+const k=document.getElementById('tsSound');if(k)k.textContent='🔊 sound on';return ctx};
+</script>
+<div id="tsSound" style="position:fixed;right:12px;bottom:12px;z-index:9;background:#f4d35e;color:#111;font:bold 14px sans-serif;padding:8px 12px;border-radius:20px;pointer-events:none">🔇 tap/click for sound · iPhone: also check volume</div>
+<script>
 // Jamkit by Tessel: general-purpose portrait canvas kit. No game in here.
 // Draw in a 720x1280 space. app({update(dt),draw(g),busy(),down(p),move(p),up(p),key(k)})
 const W=720,H=1280,TAU=Math.PI*2;
@@ -11,7 +21,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 
 // ---- sound: everything synthesised, unlocked by the first touch
 const snd={ac:null,out:null,mute:store.get('kit-mute',false),timer:0,
- unlock(){if(!snd.ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=snd.ac=new A();
+ unlock(){if(!snd.ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=snd.ac=new A();window.__tsUnlock&&__tsUnlock(a);setTimeout(()=>{const k=document.getElementById("tsSound");if(k)k.remove()},2500);
    snd.out=a.createGain();const c=a.createDynamicsCompressor();snd.out.connect(c).connect(a.destination);snd.out.gain.value=snd.mute?0:.8;
    const b=snd.nb=a.createBuffer(1,a.sampleRate,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   if(snd.ac.state!='running'&&!document.hidden)snd.ac.resume()},
