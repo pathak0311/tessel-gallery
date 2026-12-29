@@ -94,7 +94,7 @@ const NAME={0:'circle',4:'square',5:'pentagon',6:'hexagon',8:'octagon'},ALL=[0,4
 let save={};try{save=JSON.parse(localStorage.getItem('fishbowl')||'{}')}catch(e){}save.best=save.best||[];
 const keep=()=>{try{localStorage.setItem('fishbowl',JSON.stringify(save))}catch(e){}};
 function size(){D=Math.min(2,devicePixelRatio||1,Math.sqrt(32e5/(innerWidth*innerHeight)));W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;U=Math.min(W/7.5,H/8.2,96);GX=Math.min(W*.27,U*3.4);GY=Math.min(H-128-U*1.15,H*.66)}
-addEventListener('resize',size);size();
+addEventListener('resize',size);setInterval(()=>{if(innerWidth&&(innerWidth!=W||innerHeight!=H))size()},300);size();
 let g=mkRun(STOPS[0],rng(3)),mode='title',lv=0,slosh=0,sv=0,drops=[],rain=0,say='',sayT=0,clock=0,shown=1;
 /* ---------- sound ---------- */
 let A,bus,quiet=!!save.quiet,step5=0;const SC=[0,2,4,7,9,12,14,16,19,21],BASE={0:196,4:220,5:246.9,6:261.6,8:293.7},TUNE=[0,2,4,5,4,2,3,1];

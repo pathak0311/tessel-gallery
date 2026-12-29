@@ -79,7 +79,7 @@ const $=q=>document.querySelector(q),cv=$('#c'),X=cv.getContext('2d'),RM=matchMe
 const GOAL=[[12,24],[17,31],[28,48],[30,52],[35,58],[42,64],[52,74],[56,78]];
 let sv={s:[],b:0};try{sv=Object.assign(sv,JSON.parse(localStorage.huddle27||'{}'))}catch(e){}
 const save=()=>{try{localStorage.huddle27=JSON.stringify(sv)}catch(e){}};
-let mode='menu',W,H,K,OX,OY,D,HY=175,SK=1;const sky=y=>HY-(175-y)*SK;function size(){D=Math.min(2,devicePixelRatio||1,Math.sqrt(32e5/(innerWidth*innerHeight)));W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;const wide=W>H&&mode!='menu',vh=wide?440:640;HY=wide?225:175;SK=wide?.72:1;K=Math.min(W/400,H/vh);OX=(W-400*K)/2;OY=wide?H-582*K:(H-640*K)/2}addEventListener('resize',size);size();
+let mode='menu',W,H,K,OX,OY,D,HY=175,SK=1;const sky=y=>HY-(175-y)*SK;function size(){D=Math.min(2,devicePixelRatio||1,Math.sqrt(32e5/(innerWidth*innerHeight)));W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;const wide=W>H&&mode!='menu',vh=wide?440:640;HY=wide?225:175;SK=wide?.72:1;K=Math.min(W/400,H/vh);OX=(W-400*K)/2;OY=wide?H-582*K:(H-640*K)/2}addEventListener('resize',size);setInterval(()=>{if(innerWidth&&(innerWidth!=W||innerHeight!=H))size()},300);size();
 let S,lv=0,fw=[],fly=[],lit=[],fl=[],tr=[],show=0,dawn=0,endT=0,glow=0,shake=0;
 const flakes=Array.from({length:150},()=>({x:Math.random(),y:Math.random(),z:.4+Math.random()*.9}));
 const stars=Array.from({length:70},()=>[Math.random(),Math.random()*.3,Math.random()]);
