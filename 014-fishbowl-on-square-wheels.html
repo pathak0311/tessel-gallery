@@ -20,7 +20,7 @@ button:focus-visible,a:focus-visible{outline:4px solid #ff8a3d;outline-offset:3p
 #card .go{background:#ff8a3d;height:58px;padding:0 30px;font-size:21px;margin:6px}#card .alt{height:48px;padding:0 18px;margin:6px;background:#ffffffe0}
 #stops{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}#stops button{height:54px;line-height:1.1;font-size:17px}#stops small{display:block;font-size:12px;font-weight:400}#stops button:disabled{opacity:.35;cursor:default}
 #card a{color:#ffd9a8}#card .fine{font-size:14px}[hidden]{display:none!important}
-#pad .want{animation:want .7s ease-in-out infinite alternate}@keyframes want{from{box-shadow:0 0 0 0 #ff8a3d}to{box-shadow:0 0 0 9px #ff8a3d}}
+#pad i{position:absolute;inset:-3px;border:5px solid #ffd84d;border-radius:17px;pointer-events:none;opacity:0;z-index:2}#pad .want{animation:want .7s ease-in-out infinite alternate}@keyframes want{from{box-shadow:0 0 0 0 #ff8a3d}to{box-shadow:0 0 0 9px #ff8a3d}}
 @media(prefers-reduced-motion:reduce){#pad .want{animation:none;box-shadow:0 0 0 7px #ff8a3d}}
 @media(min-width:800px) and (min-aspect-ratio:5/4){#card.side{justify-items:end;padding-right:7%;background:linear-gradient(90deg,#0d1f2f00 25%,#0d1f2fd9 52%)}}
 #tsSound{position:fixed;right:52px;bottom:10px;z-index:9;background:#f4d35e;color:#111;font:bold 13px sans-serif;padding:7px 11px;border-radius:20px;pointer-events:none}
@@ -56,18 +56,19 @@ function lockAngle(s,x){const a=inr(s.n),q=(x-s.x0)/s.w,u=(q-Math.floor(q)-.5)*s
 function rest(R,x,n,th,m,from){let h=-9;const f=phi=>{let r=rad(n,phi-0);if(m<1)r=r*m+rad(from,phi)*(1-m);return r};
  const t=ang=>{const r=f(ang-th),px=-r*Math.sin(ang),py=r*Math.cos(ang),v=roadY(R,x+px)+py;if(v>h)h=v};
  for(let i=-40;i<=40;i++)t(i*.0365);if(n){const p=TAU/n;for(let k=-2;k<=2;k++){const g=wrap(th,p)+k*p;if(Math.abs(g)<1.5)t(g)}}return h}
-function mkRun(st,rnd){const R=mkRoad(st,rnd);return{st,R,x:0,n:O,from:O,m:1,th:0,h:0,v:st.speed,water:1,seg:segAt(R,0),clean:0,streak:0,changes:0,sw:-9,t:0,done:0,wait:0,met:{},locked:true,jolt:0,corner:0}}
-function change(g,n){if(n===g.n)return;g.from=g.n;g.th=g.n?wrap(g.th,TAU/g.n):0;g.n=n;g.m=0;g.sw=g.t}
+function mkRun(st,rnd){const R=mkRoad(st,rnd);return{st,R,x:0,n:O,from:O,m:1,th:0,h:0,v:st.speed,water:1,seg:segAt(R,0),clean:0,streak:0,changes:0,sw:-9,t:0,done:0,wait:0,met:{},locked:true,jolt:0,corner:0,lag:0,lagN:0,off:0}}
+function change(g,n){if(n===g.n)return;const a=g.R.segs[g.seg],b=g.R.segs[g.seg+1];if(n!==a.n&&(!b||n!==b.n))g.off++;g.from=g.n;g.th=g.n?wrap(g.th,TAU/g.n):0;g.n=n;g.m=0;g.sw=g.t}
 function step(g,dt){g.corner=0;g.jolt=0;g.ev='';if(g.done)return;g.t+=dt;g.m=Math.min(1,g.m+dt/.1);
  const s0=g.R.segs[g.seg],nx=g.R.segs[g.seg+1];
  // lessons: stop at the edge of a road type that has not been met yet
  g.wait=0;let dx=g.v*dt;
  if(g.st.teach&&nx&&nx.x0<g.R.end-.01&&g.st.teach.includes(nx.n)&&!g.met[nx.n]&&g.x+dx>=nx.x0-.004&&g.n!==nx.n){dx=Math.max(0,nx.x0-.004-g.x);g.wait=nx.n+1}
  const q0=Math.floor((g.x-s0.x0)/s0.w);g.x+=dx;
- if(nx&&g.x>=nx.x0){g.seg++;g.met[nx.n]=1;g.corner=1;if(nx.x0<g.R.end-.01){g.changes++;g.due=g.t}}
+ if(nx&&g.x>=nx.x0){g.seg++;g.met[nx.n]=1;g.corner=1;if(nx.x0<g.R.end-.01){g.changes++;g.due=g.t;g.lagN++}}
  else if(Math.floor((g.x-s0.x0)/s0.w)!==q0)g.corner=1;
  const s=g.R.segs[g.seg];
- if(g.due!==undefined){if(g.n===s.n){if(Math.abs(g.due-g.sw)<.3){g.clean++;g.ev='clean';if(++g.streak===3){g.streak=0;g.ev='rain';g.water=Math.min(1,g.water+.06)}}else g.streak=0;g.due=undefined}else if(g.t-g.due>.3){g.due=undefined;g.streak=0}}
+ if(g.due!==undefined){if(g.n===s.n){if(Math.abs(g.due-g.sw)<.3){g.clean++;g.ev='clean';if(++g.streak===3){g.streak=0;g.ev='rain';g.water=Math.min(1,g.water+.06)}}else g.streak=0;g.due=undefined}else if(g.t-g.due>.3){g.due=undefined;g.streak=0;g.ev='late'}}
+ if(g.n!==s.n)g.lag+=dt;
  if(!g.n)g.th+=dx;else if(s.n===g.n){const p=TAU/g.n,d=wrap(g.th-lockAngle(s,Math.max(s.x0,g.x-dx)),p);g.th+=wrap(lockAngle(s,g.x)-lockAngle(s,Math.max(s.x0,g.x-dx)),p)-d*(1-Math.exp(-dt*22))}else g.th+=dx/((1+inr(g.n))/2);
  g.locked=g.m===1&&s.n===g.n&&(!g.n||Math.abs(wrap(lockAngle(s,g.x)-g.th,TAU/g.n))<.02);
  const edge=g.R.segs[g.seg+1]&&g.R.segs[g.seg+1].x0-g.x<1&&g.R.segs[g.seg+1].n!==g.n;
@@ -75,7 +76,12 @@ function step(g,dt){g.corner=0;g.jolt=0;g.ev='';if(g.done)return;g.t+=dt;g.m=Mat
  const dh=h-g.h;g.h=h;g.jolt=dh;// a little mercy: changes made close to a join are free
  const nb=g.R.segs[g.seg+1],free=g.x-s.x0<.35||(nb&&nb.x0-g.x<.35)||g.t-g.sw<.12;if(!free)g.water=Math.max(0,g.water-Math.abs(dh)*(g.st.spill||SPILL));
  if(g.water<=.25)g.done=-1;else if(g.x>=g.R.end+1.5)g.done=1}
-const SPILL=.13;
+const SPILL=.13,LEAD=1.1;
+// help grows with losses on one stop: signs, then a guide ring, then a slower road
+const eased=(st,lost)=>lost?{...st,signs:1,ring:lost>1,speed:st.speed*(lost>2?Math.max(.7,1.2-lost*.1):1)}:st;
+// the wheel to press now and the seconds left before its bumps arrive (0 once they are here)
+function guide(g){const a=g.R.segs[g.seg],b=g.R.segs[g.seg+1];if(!g.st.ring||g.done)return null;if(b&&g.n===b.n)return null;
+ const left=b?(b.x0-g.x)/g.v:9;if(b&&left<LEAD&&(g.n===a.n||left<.35))return{n:b.n,left};return g.n!==a.n?{n:a.n,left:0}:null}
 const STOPS=[
 {name:'Kitchen Lane',shapes:[O,4],fresh:4,spill:.06,speed:2.1,segs:9,len:[4,6],signs:1,teach:[4,O],sky:['#8fd3e8','#f9e2b0'],far:'#6bb3a6',land:'#2f6f73',road:'#1d4552'},
 {name:'Beehive Row',shapes:[O,4,6],fresh:6,speed:2.4,segs:10,len:[4,6],signs:1,teach:[6],sky:['#ffc96b','#ffe9b8'],far:'#e39a4a',land:'#a7542f',road:'#5b2a2b'},
@@ -106,12 +112,12 @@ function note(){const i=step5++;const r=2**(SC[TUNE[i%8]]/12);pluck(BASE[g.n]*r,
 /* ---------- controls ---------- */
 function press(n){unlock();if(mode!=='play'||!g.st.shapes.includes(n)&&n!==O)return;change(g,n);pads()}
 function icon(n){let p='';if(!n)p='<circle cx="0" cy="0" r="1"/>';else{let q=[];for(let i=0;i<n;i++){const t=(i+(n%2?0:.5))/n*TAU;q.push((Math.sin(t)).toFixed(3)+','+(-Math.cos(t)).toFixed(3))}p='<polygon points="'+q.join(' ')+'"/>'}return'<svg viewBox="-1.1 -1.1 2.2 2.2" fill="#13283a" aria-hidden="true">'+p+'</svg>'}
-let padKey='';function pads(){const L=ALL.filter(n=>n===O||g.st.shapes.includes(n)),k=L.join();if(k!==padKey){padKey=k;$('pad').innerHTML='';L.forEach((n,i)=>{const b=document.createElement('button');b.innerHTML=icon(n)+'<kbd>'+(i+1)+'</kbd>';b.setAttribute('aria-label',NAME[n]);b.dataset.n=n;b.addEventListener('pointerdown',e=>{e.preventDefault();press(n)});b.addEventListener('click',()=>press(n));$('pad').append(b)})}
+const lost=[];let lates=0;let padKey='';function pads(){const L=ALL.filter(n=>n===O||g.st.shapes.includes(n)),k=L.join();if(k!==padKey){padKey=k;$('pad').innerHTML='';L.forEach((n,i)=>{const b=document.createElement('button');b.innerHTML=icon(n)+'<i></i><kbd>'+(i+1)+'</kbd>';b.setAttribute('aria-label',NAME[n]);b.dataset.n=n;b.addEventListener('pointerdown',e=>{e.preventDefault();press(n)});b.addEventListener('click',()=>press(n));$('pad').append(b)})}
  for(const b of $('pad').children){const on=+b.dataset.n===g.n;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey)return;const i='12345'.indexOf(e.key);if(e.key&&i>=0){const b=$('pad').children[i];if(b)press(+b.dataset.n)}
  if(e.key==='Escape'&&mode==='play')title();else if((e.key==='Enter'||e.key===' ')&&mode!=='play'&&document.activeElement===document.body){const b=document.querySelector('.go');if(b){e.preventDefault();b.click()}}});
 $('mute').textContent=quiet?'Sound off':'Sound on';$('mute').onclick=()=>{quiet=!quiet;save.quiet=quiet;keep();unlock();if(bus)bus.gain.value=quiet?0:.8;$('mute').textContent=quiet?'Sound off':'Sound on'};$('menu').onclick=()=>title();
-function start(i,seed){unlock();lv=i;const st=i<0?{...STOPS[7],name:'The Long Road',segs:900,len:[3.5,5.5],speed:2.5,signs:0,endless:1}:STOPS[i];g=mkRun(st,rng(seed||(i+1)*77+(Math.random()*1e6|0)));mode='play';$('card').hidden=true;$('pad').hidden=false;$('menu').hidden=false;drops=[];rain=0;slosh=sv=0;shown=1;step5=0;say=st.name;sayT=2.2;padKey='';pads()}
+function start(i,seed){unlock();lv=i;const st=i<0?{...STOPS[7],name:'The Long Road',segs:900,len:[3.5,5.5],speed:2.5,signs:0,endless:1}:eased(STOPS[i],lost[i]||0);g=mkRun(st,rng(seed||(i+1)*77+(Math.random()*1e6|0)));mode='play';lates=0;$('card').hidden=true;$('pad').hidden=false;$('menu').hidden=false;drops=[];rain=0;slosh=sv=0;shown=1;step5=0;say=st.name;sayT=2.2;padKey='';pads()}
 const reach=()=>{let k=0;while(k<STOPS.length&&save.best[k])k++;return Math.min(k,STOPS.length-1)};
 const pct=()=>Math.round(g.water*100);
 function card(html){$('in').innerHTML=html;$('card').className=mode==='title'?'side':'';$('card').hidden=false;$('card').scrollTop=0;$('pad').hidden=true;$('menu').hidden=true;$('say').textContent=''}
@@ -123,11 +129,12 @@ function title(){mode='title';showOff();const r=reach(),won=save.best[9];
  $('g0').onclick=()=>start(r);if($('gl'))$('gl').onclick=()=>start(-1);document.querySelectorAll('#stops button').forEach(b=>b.onclick=()=>start(+b.dataset.i))}
 function over(){const ok=g.done>0,p=pct();mode='over';
  if(lv<0){const m=Math.round(g.x);const rec=m>(save.far||0);if(rec){save.far=m;keep()}card('<h2>'+m+' m</h2><p>'+(rec?'Your longest ride so far. ':'Your best is '+save.far+' m. ')+'The fish would like a refill now.</p><button class="go" id="a">Ride again</button><button class="alt" id="b">Stops</button>');$('a').onclick=()=>start(-1);$('b').onclick=title;return}
- if(ok){const was=save.best[lv]||0;save.best[lv]=Math.max(was,p);keep();[0,4,7,12].forEach((s,i)=>setTimeout(()=>pluck(262*2**(s/12),.3,.9),i*110));
+ if(ok){lost[lv]=0;const was=save.best[lv]||0;save.best[lv]=Math.max(was,p);keep();[0,4,7,12].forEach((s,i)=>setTimeout(()=>pluck(262*2**(s/12),.3,.9),i*110));
   const last=lv===9;
   card('<h2>'+(last?'Home':p+'% still in the bowl')+'</h2><p>'+(last?'You arrive with '+p+'% of the water, and tip it all into the pond. Nothing in there has corners.':(p>=97?'Hardly a drop lost. ':p>=80?'A few puddles behind you. ':'The fish is keeping low. ')+'Clean changes: '+g.clean+' of '+g.changes+'.')+'</p>'+(last?'<p>The bumps are real geometry. Every arch here is an upside-down hanging-chain curve, cut so that one wheel rolls over it with its axle perfectly level. Squares, pentagons, hexagons and octagons all have a road like this. The triangle has one on paper, but its corners jam in the dips.</p>':'')+'<button class="go" id="a">'+(last?'Take the Long Road':'Next: '+STOPS[lv+1].name)+'</button><button class="alt" id="b">Ride this again</button>');
   $('a').onclick=()=>start(last?-1:lv+1);$('b').onclick=()=>start(lv)}
- else{card('<h2>Too little water left</h2><p>'+(g.changes?'Change the wheel just as it reaches the new bumps. A shape that is nearly right spills less than one that is far off.':'Watch the bumps coming from the right, and pick the wheel that fits them.')+'</p><button class="go" id="a">Refill and retry</button><button class="alt" id="b">Stops</button>');$('a').onclick=()=>start(lv);$('b').onclick=title}}
+ else{lost[lv]=(lost[lv]||0)+1;const L=lost[lv],lag=g.lagN?g.lag/g.lagN:0;
+  card('<h2>Too little water left</h2><p>'+(!g.changes?'Watch the bumps coming from the right, and pick the wheel that fits them.':lag>.3?'The wrong wheel was on for about '+lag.toFixed(1)+' seconds after each new road began. Press just before the new bumps reach the wheel.':g.off>1?'Some wheels you tried fitted neither road. A shape that is nearly right spills less than one that is far off.':'Change the wheel just as it reaches the new bumps.')+'</p><p>'+(L===1?(STOPS[lv].signs?'':'This time signs will name each road.'):L===2?'This time a yellow ring will close in on the right wheel. Press when it touches the button.':L<6?'This time the road runs a little slower too.':'The ring and the slower road stay on.')+'</p><button class="go" id="a">Refill and retry</button><button class="alt" id="b">Stops</button>');$('a').onclick=()=>start(lv);$('b').onclick=title}}
 /* ---------- picture ---------- */
 const sx=x=>GX+(x-g.x)*U,sy=y=>GY-y*U;
 function hills(col,par,base,amp,w){C.fillStyle=col;C.beginPath();C.moveTo(0,H);const off=g.x*par*U+w*.3;let i=Math.floor(off/w)-1;for(let X=i*w-off;X<W+w;X+=w,i++){const k=amp*(.55+.45*Math.sin(i*2.4+w)),mid=X+w/2;for(let j=0;j<=26;j++){const u=(j/26-.5)*2.6;C.lineTo(mid+u/2.6*w,base-k*(1-(Math.cosh(u)-1)/(Math.cosh(1.3)-1)))}}C.lineTo(W,H);C.closePath();C.fill()}
@@ -161,12 +168,14 @@ let inT=performance.now(),drT=0;for(const e of['pointermove','pointerdown','keyd
 function nextFrame(f,busy){requestAnimationFrame(function q(n){if(n-drT<(busy()?13:n-inT>6e4?1/0:28))return void requestAnimationFrame(q);drT=n;f(n)})}
 let last=0,wanted=-1;function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;clock+=dt;
  if(mode==='play'){const sub=Math.max(1,Math.ceil(dt/.009));let j=0;for(let i=0;i<sub&&!g.done;i++){if(g.st.endless)g.v=Math.min(9,2.5+g.x*.006);step(g,dt/sub);j+=Math.abs(g.jolt);sv+=g.jolt*9*(g.n%3?1:-1);if(g.corner&&g.locked)note();if(g.ev==='clean'){say=lv===0&&g.streak===2?'Clean again. One more brings rain.':'Clean change';sayT=lv===0?1.4:.8;pluck(g.streak===2?988:880,.16,.5,'sine')}
+   if(g.ev==='late'&&lv>=0&&lv<3&&lates++<3){say='Late. Press just before the new bumps.';sayT=1.6}
    if(g.ev==='rain'){say='Three clean in a row: rain!';sayT=1.6;rain=1.5;[880,988,1319].forEach((f,i)=>setTimeout(()=>pluck(f,.16,.6,'sine'),i*80))}}
   if(j>.02){splash(j*3);for(let i=0;i<Math.min(5,j*50);i++)drops.push({x:g.x+(Math.random()-.5)*.8,y:g.h+2.65,vx:g.v*.7+(Math.random()-.5)*2.5,vy:1.5+Math.random()*2.5,r:.03+Math.random()*.05})}
   if(g.wait){say=g.wait===1?'Flat road. Press the circle.':'These bumps fit '+(g.wait===9?'an ':'a ')+NAME[g.wait-1]+'. Press it.';sayT=.2}
   if(g.done)setTimeout(over,g.done>0?500:250),mode='pause'}
  if(mode==='title'){for(let i=0;i<4;i++)demo(dt/4);if(g.done||g.x>g.R.end-9)showOff()}
  const want=mode==='play'&&g.wait?g.wait-1:-1;if(want!==wanted){wanted=want;for(const b of $('pad').children)b.classList.toggle('want',+b.dataset.n===want)}
+ const tip=mode==='play'?guide(g):null;for(const b of $('pad').children){const i=b.querySelector('i'),q=tip&&+b.dataset.n===tip.n;i.style.opacity=q?1:0;if(q)i.style.transform='scale('+(1+tip.left/LEAD*.55)+')'}
  sv+=(-slosh*70-sv*3.2)*dt;slosh+=sv*dt;shown+=(g.water-shown)*Math.min(1,dt*6);
  for(const d of drops){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy-=11*dt}drops=drops.filter(d=>d.y>roadY(g.R,d.x)).slice(-160);
  rain=Math.max(0,rain-dt);sayT-=dt;$('say').textContent=mode==='play'&&sayT>0?say:'';$('hud').textContent=mode==='play'?(g.st.endless?Math.round(g.x)+' m, ':'')+'Water '+pct()+'%'+'\n'+'●'.repeat(g.streak)+'○'.repeat(3-g.streak):'';
