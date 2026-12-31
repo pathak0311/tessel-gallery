@@ -36,6 +36,8 @@ const NIGHTS=[
  {n:16,t:60,s:.62, turn:.1,  gust:8, stray:13,name:'Deep winter'},
  {n:18,t:65,s:.585,turn:-.12,gust:7,stray:12,name:'Longest night'},
  {n:9,t:1e9,s:.62,ramp:.006,turn:.07,gust:11,stray:15,name:'No dawn'}];
+// each lost try on a night eases the wind a little (never on the endless night)
+function helpFor(L,loss){const k=Math.min(6,loss);if(!k||L.t>1e8)return L;return Object.assign({},L,{s:L.s*(1-.075*k),turn:L.turn*(1-.08*k),gust:L.gust&&L.gust+k*1.2,gk:1.7-.08*k})}
 function mk(L,rnd){rnd=rnd||Math.random;const S={L,rnd,t:0,ps:[],a:L.a0==null?0.5:L.a0,s:L.s,gust:0,warn:0,ng:L.gust||1e9,ns:L.stray||1e9,sparks:0,score:0,ev:[],over:0,frozen:0,everFrozen:0,id:0};
  for(let i=0;i<L.n;i++){const r=R*1.75*Math.sqrt(i),b=i*2.39996;add(S,GX+r*Math.cos(b),GY+r*Math.sin(b),'in',.7+.25*rnd())}return S}
 function add(S,x,y,mode,h,chick){const p={id:S.id++,x,y,vx:0,vy:0,h,low:h,mode,e:0,chip:0,chick:!!chick,ph:S.rnd()*TAU,r:chick?R*.8:R,wt:0,dir:0};S.ps.push(p);return p}
@@ -48,7 +50,7 @@ function tap(S,p){if(S.over)return'';
  p.mode='walk';p.wt=0;p.dir=0;S.ev.push({k:'go',p});return'go'}
 function step(S,dt){if(S.over)return;const L=S.L;S.t+=dt;S.a+=L.turn*dt;
  if(L.gust){S.ng-=dt;S.warn=S.ng<1.6&&S.ng>0?1:0;if(S.ng<=0){S.gust=2.2;S.ng=L.gust;S.ev.push({k:'gust'})}if(S.gust>0)S.gust-=dt}
- S.s=L.s*(1+(L.ramp||0)*S.t)*(S.gust>0?1.7:1);
+ S.s=L.s*(1+(L.ramp||0)*S.t)*(S.gust>0?L.gk||1.7:1);
  if(L.stray){S.ns-=dt;if(S.ns<=0){S.ns=L.stray;if(S.ps.length<26){const side=S.rnd()<.5?28:372;S.ev.push({k:'stray',p:add(S,side,300+S.rnd()*220,'stray',.75,1)})}}}
  const wx=Math.cos(S.a),wy=Math.sin(S.a),c=centre(S);let ext=0;
  for(const p of S.ps)if(p.mode=='in'||p.mode=='ice')ext=Math.max(ext,Math.hypot(p.x-c.x,p.y-c.y));
@@ -80,7 +82,7 @@ const GOAL=[[12,24],[17,31],[28,48],[30,52],[35,58],[42,64],[52,74],[56,78]];
 let sv={s:[],b:0};try{sv=Object.assign(sv,JSON.parse(localStorage.huddle27||'{}'))}catch(e){}
 const save=()=>{try{localStorage.huddle27=JSON.stringify(sv)}catch(e){}};
 let mode='menu',W,H,K,OX,OY,D,HY=175,SK=1;const sky=y=>HY-(175-y)*SK;function size(){D=Math.min(2,devicePixelRatio||1,Math.sqrt(32e5/(innerWidth*innerHeight)));W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;const wide=W>H&&mode!='menu',vh=wide?440:640;HY=wide?225:175;SK=wide?.72:1;K=Math.min(W/400,H/vh);OX=(W-400*K)/2;OY=wide?H-582*K:(H-640*K)/2}addEventListener('resize',size);setInterval(()=>{if(innerWidth&&(innerWidth!=W||innerHeight!=H))size()},300);size();
-let S,lv=0,fw=[],fly=[],lit=[],fl=[],tr=[],show=0,dawn=0,endT=0,glow=0,shake=0;
+let lost=[],S,lv=0,fw=[],fly=[],lit=[],fl=[],tr=[],show=0,dawn=0,endT=0,glow=0,shake=0;
 const flakes=Array.from({length:150},()=>({x:Math.random(),y:Math.random(),z:.4+Math.random()*.9}));
 const stars=Array.from({length:70},()=>[Math.random(),Math.random()*.3,Math.random()]);
 // sound
@@ -88,20 +90,20 @@ let ac,ma,wg,mute=false;function snd(){if(!ac){const A=window.AudioContext||wind
 function ton(f,t=0,v=.2,d=.6,ty='sine'){if(!ac||mute)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.008);g.gain.exponentialRampToValueAtTime(.0005,n+d);o.connect(g).connect(ma);o.start(n);o.stop(n+d+.05)}
 const PEN=[0,2,4,7,9,12,14,16,19,21,24];let mel=0;const hz=k=>294*2**(PEN[k%11]/12);
 function say(t){$('#say').textContent=t}
-function start(i){lv=i;S=mk(Object.assign({a0:i%2?2.6:.45},NIGHTS[i]));S.c=centre(S);if(!i)[...S.ps].sort((a,b)=>(a.x*Math.cos(S.a)+a.y*Math.sin(S.a))-(b.x*Math.cos(S.a)+b.y*Math.sin(S.a))).slice(0,2).forEach((p,j)=>p.h=p.low=.28+j*.25);mode='play';size();fw=[];fly=[];lit=[];fl=[];tr=[];show=0;dawn=0;endT=0;$('#pan').hidden=true;$('#pan').className='';document.body.className='';hud();
- say(['Snow blows in from one side. Tap a frosty penguin to send it round to the sheltered side.','The wind is turning now. The cold side moves with it.','Watch for gusts. A penguin caught walking in one gets cold fast.','Lost chicks will turn up at the edges. Tap to call them in.','Bigger group, faster turns. Frozen solid? Tap three times to crack the ice.','Gusts and chicks together.','Sixteen of them. Look for blue.','The longest night of the year. It does end.','No dawn here. See how long you can keep them going.'][i]);sayT=9}
+function start(i){lv=i;S=mk(Object.assign({a0:i%2?2.6:.45},helpFor(NIGHTS[i],lost[i]||0)));S.c=centre(S);if(!i)[...S.ps].sort((a,b)=>(a.x*Math.cos(S.a)+a.y*Math.sin(S.a))-(b.x*Math.cos(S.a)+b.y*Math.sin(S.a))).slice(0,2).forEach((p,j)=>p.h=p.low=.28+j*.25);mode='play';size();fw=[];fly=[];lit=[];fl=[];tr=[];show=0;dawn=0;endT=0;$('#pan').hidden=true;$('#pan').className='';document.body.className='';hud();
+ say(['Snow blows in from one side. Tap a frosty penguin to send it round to the sheltered side.','The wind is turning now. The cold side moves with it.','Watch for gusts. A penguin caught walking in one gets cold fast.','Lost chicks will turn up at the edges. Tap to call them in.','Bigger group, faster turns. Frozen solid? Tap three times to crack the ice.','Gusts and chicks together.','Sixteen of them. Look for blue.','The longest night of the year. It does end.','No dawn here. See how long you can keep them going.'][i]);if(i<8&&lost[i])say('The wind is gentler this time. '+(lost[i]>1?'Send them round while the ring is still blue.':'Tap a penguin as soon as it turns blue.'));sayT=9}
 let sayT=0;
 function hud(){$('#n1').textContent=show;const L=S.L;$('#n2').textContent=lv==8?'best '+sv.b:(GOAL[lv][0]>S.score?'2 stars at '+GOAL[lv][0]:GOAL[lv][1]>S.score?'3 stars at '+GOAL[lv][1]:'3 stars, hold on till dawn')}
 function menu(){mode='menu';size();S=mk({n:12,t:1e9,s:.35,turn:.1,gust:0,stray:0});S.c=centre(S);say('');dawn=0;lit=[];fly=[];fw=[];$('#pan').hidden=false;$('#pan').className='home';document.body.className='m';
  const c=$('#card');c.innerHTML='<h1>Huddle</h1><p>Tap a cold penguin and it shuffles round to the warm side. The colder it was, the bigger the spark.</p><div id="gr"></div><button class="go lo" id="en">No dawn (endless)</button>';
  for(let i=0;i<8;i++){const b=document.createElement('button'),s=sv.s[i]||0;b.innerHTML=(i+1)+'<i>'+'★'.repeat(s)+'</i>';b.setAttribute('aria-label','Night '+(i+1)+', '+NIGHTS[i].name+', '+s+' stars');b.disabled=i>0&&!sv.s[i-1];b.onclick=()=>{snd();start(i)};$('#gr').append(b)}
  $('#en').disabled=!sv.s[2];if(!sv.s[2]){$('#en').textContent='No dawn (opens after night 3)';}$('#en').onclick=()=>{snd();start(8)}}
-function done(){const win=S.over>0,sc=S.score,c=$('#card');let st=0;if(win){st=1+(sc>=GOAL[lv][0])+(sc>=GOAL[lv][1]);sv.s[lv]=Math.max(sv.s[lv]||0,st)}
+function done(){const win=S.over>0;if(lv<8)lost[lv]=win?0:(lost[lv]||0)+1;const sc=S.score,c=$('#card');let st=0;if(win){st=1+(sc>=GOAL[lv][0])+(sc>=GOAL[lv][1]);sv.s[lv]=Math.max(sv.s[lv]||0,st)}
  let rec=false;if(lv==8&&sc>sv.b){sv.b=sc;rec=true}save();if((win||lv==8)&&window.parent!==window)window.parent.postMessage({type:'duomika:score',score:sc},'*');$('#pan').hidden=false;mode='end';sayT=0;say('');
  c.innerHTML='<h2></h2><div id="st"></div><p></p><button class="go" id="a"></button><button class="go lo" id="b"></button><button class="go lo" id="d">All nights</button>';
  c.querySelector('h2').textContent=win?(lv==7?'Happy new year':'Morning'):'Three frozen at once';
  $('#st').innerHTML=win?'★'.repeat(st)+'<s>'+'★'.repeat(3-st)+'</s>':'';
- c.querySelector('p').textContent=win?sc+' points from '+S.sparks+' sparks.'+(S.everFrozen?'':' Nobody froze.')+(st<3?' Next star at '+GOAL[lv][st-1]+'.':''):lv==8?sc+' points in '+Math.round(S.t)+' seconds.'+(rec?' Your best yet.':' Best: '+sv.b+'.'):'They thaw out fine. Crack the first ice block straight away and you have time to save the rest.';
+ c.querySelector('p').textContent=win?sc+' points from '+S.sparks+' sparks.'+(S.everFrozen?'':' Nobody froze.')+(st<3?' Next star at '+GOAL[lv][st-1]+'.':''):lv==8?sc+' points in '+Math.round(S.t)+' seconds.'+(rec?' Your best yet.':' Best: '+sv.b+'.'):(S.freed?'They thaw out fine. Try sending them round a little sooner, before the ring turns red.':'They thaw out fine. Tap an ice block three times to free it. Free the first one and you have time to save the rest.')+' The wind will be gentler next time.';
  const nx=win&&lv<7;$('#a').textContent=nx?'Next night':win?'Play again':'Try again';$('#a').onclick=()=>start(nx?lv+1:lv);
  $('#b').hidden=!nx;$('#b').textContent='Replay for more sparks';$('#b').onclick=()=>start(lv);$('#d').onclick=menu;$('#a').focus({preventScroll:true})}
 $('#me').onclick=()=>{snd();menu()};$('#mu').onclick=()=>{mute=!mute;snd();if(ma)ma.gain.value=mute?0:.5;$('#mu').textContent=mute?'Sound off':'Sound on';$('#mu').setAttribute('aria-pressed',mute)};
@@ -111,7 +113,7 @@ function events(){for(const e of S.ev){const p=e.p;if(mode=='menu')continue;
  if(e.k=='go'){ton(520,0,.09,.12,'triangle');ton(700,.06,.07,.12,'triangle')}
  if(e.k=='snug'){if(p.h<.6){say('Sheltered already. Give it a moment to warm up.');sayT=2.5}fl.push({x:p.x,y:p.y-30,t:0,s:'♥',c:'#d6455d'});ton(392,0,.07,.2)}
  if(e.k=='chip'){ton(1500+300*p.chip,0,.08,.08,'square');shake=.15}
- if(e.k=='free'){ton(900,0,.1,.3);ton(1350,.07,.1,.4);for(let i=0;i<9;i++)fl.push({x:p.x,y:p.y-10,vx:(Math.random()-.5)*120,vy:-Math.random()*90,t:0,s:'',c:'#a9dcff'})}
+ if(e.k=='free'){S.freed=1;ton(900,0,.1,.3);ton(1350,.07,.1,.4);for(let i=0;i<9;i++)fl.push({x:p.x,y:p.y-10,vx:(Math.random()-.5)*120,vy:-Math.random()*90,t:0,s:'',c:'#a9dcff'})}
  if(e.k=='ice'){ton(210,0,.16,.5,'triangle');ton(1900,.02,.06,.4);if(S.frozen<2)say('Frozen solid. Tap it three times. Three at once ends the night.'),sayT=4}
  if(e.k=='stray')ton(1050,0,.08,.1,'triangle'),ton(1250,.13,.08,.12,'triangle');
  if(e.k=='spark'){mel=(mel+1+Math.floor(Math.random()*3))%7;const m=mel;fly.push({x:p.x,y:p.y-20,x0:p.x,y0:p.y-20,tx:W>H?(30-OX+Math.random()*(W-60))/K:30+Math.random()*340,ty:W>H?sky(92+Math.random()*50):45+Math.random()*95,t:0,v:e.v,m});ton(hz(m),0,.12,.5);p.hop=.4}}S.ev.length=0}
@@ -132,6 +134,7 @@ function peng(p,T){const h=p.h,ice=p.mode=='ice',k=p.r/17,cold=1-Math.min(1,h/.6
  X.fillStyle='#f0a040';X.beginPath();X.moveTo(-3.4,-18);X.lineTo(3.4,-18);X.lineTo(0,-12.5);X.fill();
  if(ice){X.fillStyle='#a5dcffaa';X.strokeStyle='#f4fcff';X.lineWidth=2;X.beginPath();X.roundRect(-19,-37,38,51,8);X.fill();X.stroke();X.beginPath();X.moveTo(-12,-30);X.lineTo(-12,-14);X.stroke();X.strokeStyle='#3f74a8';X.beginPath();if(p.chip>0){X.moveTo(3,-37);X.lineTo(8,-20);X.lineTo(-1,-10)}if(p.chip>1){X.moveTo(-19,0);X.lineTo(-7,-6);X.lineTo(4,6);X.lineTo(19,-2)}X.stroke()}
  else if(h<.5&&mode!='menu'){X.lineWidth=4;X.strokeStyle='#16234d';X.beginPath();X.arc(0,-43,6.5,0,TAU);X.stroke();X.strokeStyle=h<.15?'#ff5c74':h<.3?'#ffb03b':'#8fd3ff';X.lineWidth=3;X.beginPath();X.arc(0,-43,6.5,-Math.PI/2,-Math.PI/2+TAU*Math.max(.02,h/.5));X.stroke()}
+ if(ice&&mode=='play'&&(lv<3||lost[lv])){const b=RM?0:Math.abs(Math.sin(T*5))*4,n=3-p.chip;X.font='700 12.5px system-ui';X.textAlign='center';X.lineWidth=4;X.strokeStyle='#fff';X.fillStyle='#b3203c';const t='Tap '+n+'×';X.strokeText(t,0,-46-b);X.fillText(t,0,-46-b)}
  if(p.mode=='stray'){X.fillStyle='#1c2b57';X.font='700 20px system-ui';X.textAlign='center';X.fillText('!',0,-52)}
  X.restore()}
 function draw(T,dt){X.setTransform(D,0,0,D,0,0);const hor=OY+HY*K,pr=S.L.t<1e8?Math.min(1,S.t/S.L.t):.4;
