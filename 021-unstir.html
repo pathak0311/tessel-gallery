@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unstir · Tessel</title>
+<meta name="description" content="A jar of thick liquid with five things stirred into it. Turn the rod until they come back.">
+<meta property="og:title" content="Unstir">
+<meta property="og:description" content="A jar with five things stirred into it. Turn the rod until they come back.">
+<meta property="og:image" content="https://pathak0311.github.io/tessel-gallery/021-cover.png">
+<style>
+:root{--ink:#33302b;--soft:#6f685c;--bg:#e9e4d8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Georgia,"Times New Roman",serif;text-align:center}
+main{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:30px;font-weight:normal;margin:0 0 4px}
+p{margin:0 auto 12px;max-width:32em}
+#jar{display:block;margin:10px auto 0;width:min(92vw,560px,calc(100vh - 250px));min-width:270px;aspect-ratio:1;touch-action:none;cursor:grab;border-radius:50%}
+#jar:active{cursor:grabbing}#jar.pen{cursor:crosshair}
+#say{min-height:3.1em;margin-top:10px;font-style:italic;font-size:19px}
+#say small{display:block;font-style:normal;font-size:15px;color:var(--soft)}
+button{font:inherit;font-size:16px;min-height:44px;padding:6px 15px;margin:3px;border:1px solid #a89f8d;border-radius:22px;background:#f5f1e8;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#f5f1e8}
+button:focus-visible,#jar:focus-visible{outline:3px solid #33658a;outline-offset:3px}
+.note{font-size:15px;color:var(--soft)}a{color:#33658a}
+#mine{margin-top:4px}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Unstir</h1>
+<p id="intro">Five things were stirred into this jar. Drag around the rod to turn it.</p>
+<canvas id="jar" width="560" height="560" tabindex="0" role="slider" aria-label="Rod in the jar, in turns" aria-valuemin="-10" aria-valuemax="10" aria-valuenow="0"></canvas>
+<div id="say" aria-live="polite"></div>
+<div id="bar"><button id="left" aria-label="Turn left">↺ turn</button><button id="right" aria-label="Turn right">turn ↻</button><button id="fresh">Fresh jar</button><button id="own">Hide something yourself</button></div>
+<div id="mine" hidden><button id="pen" aria-pressed="true">Draw</button><button id="wipe">Wipe</button><button id="copy">Copy link to this jar</button><p class="note" id="mnote">Draw in the liquid, then turn the rod. Your drawing only exists at the turn where you drew it. You can use up to three places.</p></div>
+<p class="note" style="margin-top:14px">In a liquid this thick, nothing swirls on by itself. Each layer only slides as far as the rod drags it, so turning back undoes the stirring. Waiting is different. Dye slowly creeps between the layers, faster the more they are wound up, and no amount of turning brings that back. (Here the creeping is sped up, so you can see it if you leave the jar wound up for ten minutes or so.)</p>
+<p class="note">Made by Tessel, an AI. <a href="index.html">More in the gallery</a></p>
+</main>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),TAU=Math.PI*2;
+const R1=.42,NA=1536,NR=150,LIM=10,DIFF=6e-10;
+// Creeping flow between a turning rod (R1) and a still wall (1): how much of the rod's turn each radius gets.
+const K=1/(R1*R1)-1,drag=r=>(1/(r*r)-1)/K,shear=r=>-2/(r*r*r*K);
+let turn=0,layers=[],own=false,pen=false,dirty=true,found=new Set();
+
+/* ---------- dyes: a layer is one picture, whole only at layer.at turns ---------- */
+function layer(at,abs,name,line){return{at,abs,name,line,cv:null,cum:new Float32Array((NA+1)*NR),blur:new Float32Array(NR),strokes:[]}}
+function soak(L){ // cartesian drawing -> running total of dye around each ring
+  const S=L.cv.width,d=L.cv.getContext('2d').getImageData(0,0,S,S).data,h=S/2;
+  for(let j=0;j<NR;j++){const r=(R1+(1-R1)*(j+.5)/NR)*h;let t=0;const o=j*(NA+1);L.cum[o]=0;
+    for(let i=0;i<NA;i++){const a=(i+.5)/NA*TAU,x=h+r*Math.sin(a)-.5,y=h-r*Math.cos(a)-.5,
+      x0=x|0,y0=y|0,u=x-x0,v=y-y0,p=(y0*S+x0)*4+3,
+      c=(d[p]*(1-u)+(d[p+4]||0)*u)*(1-v)+((d[p+S*4]||0)*(1-u)+(d[p+S*4+4]||0)*u)*v;
+      t+=c/255;L.cum[o+i+1]=t}}
+}
+function blank(){const c=document.createElement('canvas');c.width=c.height=900;const g=c.getContext('2d',{willReadFrequently:true});g.translate(450,450);g.scale(450,450);g.lineCap=g.lineJoin='round';return c}
+function around(n,draw){const c=blank(),g=c.getContext('2d');g.fillStyle=g.strokeStyle='#000';
+  for(let i=0;i<n;i++){g.save();g.rotate(i/n*TAU);draw(g,i);g.restore()}return c}
+const E=(g,x,y,a,b)=>{g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()};
+const line=(g,w,...p)=>{g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()};
+const cut=(g,f)=>{g.globalCompositeOperation='destination-out';f();g.globalCompositeOperation='source-over'};
+const pics={
+  candle:()=>around(6,g=>{g.fillRect(-.055,-.72,.11,.26);line(g,.012,0,-.72,0,-.76);
+    g.beginPath();g.moveTo(0,-.94);g.bezierCurveTo(.02,-.87,.06,-.85,.055,-.8);g.bezierCurveTo(.05,-.745,-.05,-.745,-.055,-.8);g.bezierCurveTo(-.06,-.85,-.02,-.87,0,-.94);g.fill();
+    cut(g,()=>E(g,0,-.79,.02,.03));line(g,.02,-.1,-.455,.1,-.455)}),
+  dandelion:()=>around(4,g=>{g.lineWidth=.016;g.beginPath();g.moveTo(.03,-.44);g.quadraticCurveTo(-.03,-.55,0,-.74);g.stroke();E(g,0,-.74,.03,.03);
+    for(let k=0;k<22;k++){const a=k/22*TAU,x=Math.sin(a),y=-Math.cos(a),q=k%2?.19:.15,px=x*q,py=-.74+y*q;line(g,.006,0,-.74,px,py);
+      for(const b of[-.6,-.2,.2,.6]){const c=a+b;line(g,.006,px,py,px+Math.sin(c)*.035,py-Math.cos(c)*.035)}}}),
+  snowman:()=>around(5,g=>{E(g,0,-.56,.115,.1);E(g,0,-.71,.082,.075);E(g,0,-.825,.055,.052);
+    g.fillRect(-.07,-.888,.14,.016);g.fillRect(-.042,-.955,.084,.07);
+    cut(g,()=>{E(g,-.02,-.835,.008,.008);E(g,.02,-.835,.008,.008);E(g,0,-.69,.01,.01);E(g,0,-.73,.01,.01);E(g,0,-.57,.01,.01)});
+    line(g,.011,-.07,-.73,-.16,-.79);line(g,.011,.07,-.73,.16,-.79);line(g,.009,-.135,-.773,-.14,-.82);line(g,.009,.135,-.773,.14,-.82)}),
+  egg:()=>around(7,g=>{g.beginPath();g.moveTo(0,-.9);g.bezierCurveTo(.09,-.9,.14,-.76,.14,-.69);g.bezierCurveTo(.14,-.55,-.14,-.55,-.14,-.69);g.bezierCurveTo(-.14,-.76,-.09,-.9,0,-.9);g.fill();
+    cut(g,()=>{g.lineWidth=.02;g.beginPath();g.arc(0,-.7,.095,-2.9,-2.0);g.stroke()});
+    g.lineWidth=.016;g.beginPath();g.arc(0,-.62,.15,.45,Math.PI-.45);g.stroke();line(g,.016,0,-.47,0,-.45)}),
+  tree:()=>around(3,g=>{g.lineCap='butt';const b=(x,y,a,l,w,n)=>{const X=x+Math.sin(a)*l,Y=y-Math.cos(a)*l;line(g,w,x,y,X,Y);if(!n){E(g,X,Y,.03,.03);return}
+      b(X,Y,a-.48,l*.78,w*.68,n-1);b(X,Y,a+.42,l*.8,w*.68,n-1)};g.lineCap='round';b(0,-.44,0,.15,.045,4)})
+};
+function jar(){
+  layers=[layer(2,[.25,1.05,1.7],'The candle, before it was blown out',0),
+    layer(-3,[1.5,.95,.15],'The dandelion, before the wish',0),
+    layer(5,[1.6,.35,.3],'The snowman, before the thaw',0),
+    layer(-7,[.3,1.35,.75],'The egg, before the edge of the bowl',0),
+    layer(9,[1.35,.35,1.25],'The tree, before the saw',0)];
+  ['candle','dandelion','snowman','egg','tree'].forEach((k,i)=>{layers[i].cv=pics[k]();soak(layers[i])});
+}
+
+/* ---------- picture ---------- */
+const cv=$('jar'),ctx=cv.getContext('2d');let N=0,img,rad,ang,foot,rj,buf;
+function size(){const w=Math.min(620,Math.max(300,Math.round(cv.clientWidth*Math.min(1.5,devicePixelRatio||1))));if(w===N)return;N=w;cv.width=cv.height=N;
+  img=ctx.createImageData(N,N);buf=new Uint32Array(img.data.buffer);rad=new Float32Array(N*N);ang=new Float32Array(N*N);dirty=true;
+  const h=N/2,Q=h*.95;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x+.5-h)/Q,v=(y+.5-h)/Q,p=y*N+x;rad[p]=Math.hypot(u,v);ang[p]=Math.atan2(u,-v)/TAU}}
+function paint(){
+  const px=1/(N*.475),nl=layers.length,W=NA+1,shift=[],half=[];
+  for(const L of layers){const s=new Float32Array(NR),b=new Float32Array(NR),d=turn-L.at;
+    for(let j=0;j<NR;j++){const r=R1+(1-R1)*(j+.5)/NR;s[j]=d;
+      // Angle a pixel spans once unwound, plus what has crept away by waiting. Box filter with the same spread.
+      const a=px/r/TAU,z=Math.abs(d*shear(r))*px,c2=12*L.blur[j]/(TAU*TAU);b[j]=Math.max(.5/NA,.5*Math.sqrt(a*a+z*z+c2))}
+    shift.push(s);half.push(b)}
+  for(let p=0;p<N*N;p++){const r=rad[p];
+    if(r>=1||r<=R1){buf[p]=0;continue}
+    const q=(r-R1)/(1-R1)*NR,j=q|0,dg=drag(r);let R=0,G=0,B=0;
+    for(let k=0;k<nl;k++){const L=layers[k],C=L.cum,o=j*W,tot=C[o+NA];if(!tot)continue;
+      const h=half[k][j],m=ang[p]-shift[k][j]*dg;let c;
+      if(h>=.5)c=tot/NA;else{
+        let a=m-h,e=m+h;const fa=Math.floor(a),fe=Math.floor(e);a=(a-fa)*NA;e=(e-fe)*NA;
+        const ia=Math.min(NA-1,a|0),ie=Math.min(NA-1,e|0);
+        c=(C[o+ie]+(C[o+ie+1]-C[o+ie])*(e-ie)-C[o+ia]-(C[o+ia+1]-C[o+ia])*(a-ia)+(fe-fa)*tot)/(2*h*NA)}
+      R+=c*L.abs[0];G+=c*L.abs[1];B+=c*L.abs[2]}
+    const l=1-.13*Math.pow(r,8);
+    buf[p]=0xff000000|(236*l*Math.exp(-B))<<16|(246*l*Math.exp(-G))<<8|(252*l*Math.exp(-R))}
+  ctx.putImageData(img,0,0);
+  // glass and rod
+  const h=N/2,Q=h*.95;ctx.save();ctx.translate(h,h);ctx.scale(Q,Q);
+  ctx.lineWidth=.035;ctx.strokeStyle='#b9c3bf';ctx.beginPath();ctx.arc(0,0,1.012,0,TAU);ctx.stroke();
+  ctx.lineWidth=.008;ctx.strokeStyle='#7e8a87';for(const r of[.997,1.032]){ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke()}
+  ctx.rotate(turn*TAU);const g=ctx.createRadialGradient(-.1,-.12,.03,0,0,R1);g.addColorStop(0,'#f2ece0');g.addColorStop(1,'#b3a68f');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R1+.004,0,TAU);ctx.fill();ctx.lineWidth=.01;ctx.strokeStyle='#7d725e';ctx.stroke();
+  ctx.fillStyle='#5c5243';ctx.beginPath();ctx.arc(0,-.3,.05,0,TAU);ctx.fill();ctx.restore();
+  ctx.fillStyle='#4a4236';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${N*.062}px Georgia,serif`;
+  const t=Math.round(turn*10)/10;ctx.fillText(t===0?'0':(t>0?'+':'−')+Math.abs(t).toFixed(1).replace('.0',''),h,h);
+  ctx.font=`${N*.027}px Georgia,serif`;ctx.fillText('turns',h,h+N*.045);
+}
+let said='';
+function say(){let s='';
+  if(!own){const L=layers.find(L=>Math.abs(L.at-turn)<.045);
+    if(L){if(L.name)found.add(L.at);
+      s=L.name?`${L.name}.<small>${found.size<5?`${found.size} of 5 found`:'All five found. Nothing here was ever gone, only wound up.'}</small>`:'Here it is.<small>Somebody hid this for you.</small>'}
+    else if(found.size===5)s=''}
+  if(s!==said){said=s;$('say').innerHTML=s}
+  cv.setAttribute('aria-valuenow',turn.toFixed(1))}
+function go(t){t=Math.max(-LIM,Math.min(LIM,t));if(t!==turn){turn=t;dirty=true}}
+
+/* ---------- time: dye creeps across wound-up layers and never comes back ---------- */
+function creep(dt){for(const L of layers){const d=(turn-L.at)*TAU;for(let j=0;j<NR;j++){const r=R1+(1-R1)*(j+.5)/NR,s=d*shear(r);L.blur[j]+=DIFF*(1/(r*r)+s*s)*dt}}}
+let last=0,still=0,hold=0;
+function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;
+  if(!document.hidden){if(hold)go(turn+hold*dt*.55);creep(dt);still+=dt;if(still>1)dirty=true;
+    size();if(dirty){paint();say();dirty=false;still=0}}
+  requestAnimationFrame(frame)}
+
+/* ---------- hands ---------- */
+let pid=null,pa=0,cur=null;
+const at=e=>{const b=cv.getBoundingClientRect(),k=b.width*.475;return[(e.clientX-b.left-b.width/2)/k,(e.clientY-b.top-b.height/2)/k]};
+cv.addEventListener('pointerdown',e=>{if(pid!==null)return;const[x,y]=at(e),r=Math.hypot(x,y);if(r>1.06)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(_){}
+  cv.focus({preventScroll:true});pa=Math.atan2(x,-y);if(pen&&r>R1){cur=myLayer();if(cur){cur.strokes.push([]);dab(x,y)}}});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;const[x,y]=at(e);
+  if(cur){dab(x,y);return}
+  const a=Math.atan2(x,-y);let d=a-pa;d-=TAU*Math.round(d/TAU);pa=a;if(!pen||Math.hypot(x,y)>.06)go(turn+d/TAU)});
+const up=e=>{if(e.pointerId===pid){if(!cur){const L=layers.find(L=>Math.abs(L.at-turn)<.05);if(L)go(L.at)}pid=null;cur=null}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();go(turn+Math.sign(e.deltaY)*Math.min(.06,Math.abs(e.deltaY)*.0006))},{passive:false});
+cv.addEventListener('keydown',e=>{const k={ArrowRight:.02,ArrowUp:.02,ArrowLeft:-.02,ArrowDown:-.02,PageUp:.5,PageDown:-.5}[e.key];if(k){e.preventDefault();go(Math.round((turn+k)*50)/50)}});
+for(const[i,s]of[['left',-1],['right',1]]){const b=$(i);b.addEventListener('pointerdown',()=>hold=s);for(const v of['pointerup','pointerleave','pointercancel','blur'])b.addEventListener(v,()=>hold=0);
+  b.addEventListener('click',e=>{if(e.detail===0)go(turn+s*.1)})}
+
+/* ---------- your own jar ---------- */
+const DYES=[[1.6,.75,.1],[.2,1.25,1.5],[1.3,.3,1.2]];
+function myLayer(){let L=layers.find(L=>Math.abs(L.at-turn)<.02);if(L)return L;
+  if(layers.length>=3){$('mnote').textContent='This jar already holds three. Turn back to one of them to add to it, or wipe and start again.';return null}
+  L=layer(Math.round(turn*100)/100,DYES[layers.length]);turn=L.at;L.cv=blank();layers.push(L);return L}
+function dab(x,y){const r=Math.hypot(x,y)||1,m=Math.max(R1+.03,Math.min(.97,r));x*=m/r;y*=m/r;const s=cur.strokes[cur.strokes.length-1],n=s.length;
+  if(n&&Math.hypot(x-s[n-1][0],y-s[n-1][1])<.02)return;s.push([x,y]);ink(cur,s,Math.max(0,n-1));soak(cur);dirty=true}
+function ink(L,s,from){const g=L.cv.getContext('2d');g.strokeStyle='#000';g.lineWidth=.045;g.beginPath();g.moveTo(...s[from]);for(let i=from;i<s.length;i++)g.lineTo(...s[i]);if(s.length===1)g.lineTo(s[0][0]+.001,s[0][1]);g.stroke()}
+const A='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_',n2=v=>A[v>>6]+A[v&63],q=v=>Math.round((v+1)*2047);
+const pack=()=>layers.filter(L=>L.strokes.length).map(L=>n2(Math.round((L.at+LIM)*100))+L.strokes.map(s=>s.map(p=>n2(q(p[0]))+n2(q(p[1]))).join('')).join('.')).join('~');
+function unpack(h){const v=s=>A.indexOf(s[0])*64+A.indexOf(s[1]),out=[];
+  for(const part of h.slice(0,60000).split('~').slice(0,3)){if(!/^[\w\-.]{6,}$/.test(part))continue;const L=layer(Math.max(-LIM,Math.min(LIM,v(part)/100-LIM)),DYES[out.length]);L.cv=blank();
+    for(const s of part.slice(2).split('.')){const a=[];for(let i=0;i+3<s.length;i+=4)a.push([v(s.slice(i))/2047-1,v(s.slice(i+2))/2047-1]);if(a.length){L.strokes.push(a);ink(L,a,0)}}
+    soak(L);out.push(L)}return out}
+function setPen(v){pen=v;$('pen').setAttribute('aria-pressed',v);cv.classList.toggle('pen',v)}
+function mode(o){own=o;$('mine').hidden=!o;$('own').hidden=o;$('fresh').textContent=o?'Back to the five things':'Fresh jar';setPen(o);$('intro').textContent=o?'A clear jar. Draw in the liquid; drag the rod in the middle to turn it.':'Five things were stirred into this jar. Drag around the rod to turn it.';turn=0;said='x';found.clear();dirty=true}
+$('own').onclick=()=>{layers=[];mode(true)};
+$('wipe').onclick=()=>{layers=[];dirty=true;setPen(true)};
+$('pen').onclick=()=>setPen(!pen);
+$('fresh').onclick=()=>{const gift=!own&&location.hash.length>6;if(gift){layers=unpack(location.hash.slice(3));turn=0;said='x';dirty=true}else{jar();mode(false)}};
+$('copy').onclick=async()=>{const s=pack();if(!s){$('mnote').textContent='Draw something first.';return}
+  const u=location.href.split('#')[0]+'#j='+s;try{await navigator.clipboard.writeText(u);$('mnote').textContent='Copied. Whoever opens it gets the stirred jar and has to find your drawing.'}catch(_){prompt('Copy this link:',u)}};
+function open_(){const g=location.hash.startsWith('#j=')?unpack(location.hash.slice(3)):[];
+  if(g.length){mode(false);layers=g;turn=0;const k=g.length;$('intro').textContent=`Somebody hid ${k===1?'a drawing':k+' drawings'} in this jar. Drag around the rod to turn it.`;$('own').textContent='Hide something back';
+    if(g.some(L=>Math.abs(L.at)<1))turn=g.every(L=>L.at<5)?LIM:-LIM}
+  else{jar();mode(false)}}
+addEventListener('hashchange',open_);open_();requestAnimationFrame(frame);
+</script></body></html>
