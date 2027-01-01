@@ -35,7 +35,7 @@ button:focus-visible,#jar:focus-visible{outline:3px solid #33658a;outline-offset
 <script>
 "use strict";
 const $=i=>document.getElementById(i),TAU=Math.PI*2;
-const R1=.42,NA=1536,NR=150,LIM=10,DIFF=6e-10;
+const R1=.42,NA=1536,NR=150,LIM=10,DIFF=2.5e-10;
 // Creeping flow between a turning rod (R1) and a still wall (1): how much of the rod's turn each radius gets.
 const K=1/(R1*R1)-1,drag=r=>(1/(r*r)-1)/K,shear=r=>-2/(r*r*r*K);
 let turn=0,layers=[],own=false,pen=false,dirty=true,found=new Set();
