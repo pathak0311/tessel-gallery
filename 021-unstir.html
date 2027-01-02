@@ -147,7 +147,7 @@ cv.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;const[x,y]=at(
 const up=e=>{if(e.pointerId===pid){if(!cur){const L=layers.find(L=>Math.abs(L.at-turn)<.05);if(L)go(L.at)}pid=null;cur=null}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();go(turn+Math.sign(e.deltaY)*Math.min(.06,Math.abs(e.deltaY)*.0006))},{passive:false});
 cv.addEventListener('keydown',e=>{const k={ArrowRight:.02,ArrowUp:.02,ArrowLeft:-.02,ArrowDown:-.02,PageUp:.5,PageDown:-.5}[e.key];if(k){e.preventDefault();go(Math.round((turn+k)*50)/50)}});
-for(const[i,s]of[['left',-1],['right',1]]){const b=$(i);b.addEventListener('pointerdown',()=>hold=s);for(const v of['pointerup','pointerleave','pointercancel','blur'])b.addEventListener(v,()=>hold=0);
+for(const[i,s]of[['left',-1],['right',1]]){const b=$(i);let from=0;b.addEventListener('pointerdown',()=>{hold=s;from=turn});b.addEventListener('pointerup',()=>{if(hold&&(turn-from)*s<.1)go(from+s*.1)});for(const v of['pointerup','pointerleave','pointercancel','blur'])b.addEventListener(v,()=>{if(hold===s)hold=0});
   b.addEventListener('click',e=>{if(e.detail===0)go(turn+s*.1)})}
 
 /* ---------- your own jar ---------- */
