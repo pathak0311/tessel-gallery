@@ -15,11 +15,12 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #d9ab80}button:focus-
 dialog{border:0;border-radius:18px;background:#fff6ea;color:inherit;width:min(92vw,460px);max-height:92dvh;overflow:auto;padding:18px;text-align:center}dialog::backdrop{background:#3a2230aa}
 dialog h2{margin:0 0 6px;font-size:26px}dialog p{margin:6px 0 12px}#lv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#lv button{background:#f6d9b8;padding:6px 2px;font-size:18px}#lv small{display:block;font-size:14px;color:#a3173f;letter-spacing:1px}
 a{color:#7a2e4d;display:inline-block;padding:10px}
-@media(min-width:740px) and (min-aspect-ratio:5/4){main{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) 256px;grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:20px;padding:18px 22px 20px 14px}
+@media(min-width:740px) and (min-aspect-ratio:5/4),(max-height:480px) and (min-aspect-ratio:5/4){main{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) 256px;grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:20px;padding:18px 22px 20px 14px}
 canvas{grid-column:1;grid-row:1/5;height:100%}header,#msg,#bar,#btm{grid-column:2}header{grid-row:1;flex-direction:column;align-items:flex-start;gap:12px}h1{font-size:25px}h1 small{font-size:16px;margin-top:4px;min-height:44px}
 #msg{grid-row:2;align-self:center;text-align:left;font-size:19px;margin:0}#bar{grid-row:3}#btm{grid-row:4;flex-wrap:wrap}#hold{flex:1 0 100%;min-height:64px;font-size:19px}#again,#next{flex:1}}
+@media(max-height:480px) and (min-aspect-ratio:5/4){main{padding:10px 14px 12px 10px;column-gap:14px}header{gap:6px}h1{font-size:19px}h1 small{font-size:14px;min-height:38px;margin-top:2px}.r button,#again,#next{min-height:40px;padding:4px 12px}#msg{font-size:15px;line-height:1.25}#bar{margin:4px 0 24px}#hold{min-height:46px;font-size:17px}#btm{gap:7px}}
 </style></head><body><main>
-<header><h1><span id="nm"></span><small id="sz"></small></h1><div class="r"><button id="snd" aria-pressed="false">Sound: off</button><button id="menu">Rooms</button></div></header>
+<header><h1><span id="nm"></span><small id="sz"></small></h1><div class="r"><button id="snd" aria-pressed="true">Sound: on</button><button id="menu">Rooms</button></div></header>
 <canvas id="c" aria-label="The room. Drag the squares."></canvas>
 <div id="bar"><div id="fill"></div></div>
 <div id="msg" role="status" aria-live="polite"></div>
@@ -84,8 +85,11 @@ const save=()=>{try{localStorage.budge=JSON.stringify(st)}catch(e){}};
 const stars=(l,s)=>l.g.filter(x=>s<=x+1e-9).length,pass=i=>i<0||(st[i]&&stars(LV[i],st[i])>0)||st['k'+i]||!!st[i+1];
 const COL=['#e4572e','#2e86ab','#f2a541','#5b8e55','#a23b72','#e08e79','#3d5a80','#c8553d'];
 // sound
-let AC,out,on=false;function snd(f,d,v,ty='sine',to=f){if(!on||!AC)return;const t=AC.currentTime,o=AC.createOscillator(),a=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+.008);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(out);o.start(t);o.stop(t+d+.02)}
-$('#snd').onclick=()=>{on=!on;if(on&&!AC){AC=new(window.AudioContext||webkitAudioContext)();out=AC.createDynamicsCompressor();out.connect(AC.destination)}if(AC&&on)AC.resume();$('#snd').textContent=on?'Sound: on':'Sound: off';$('#snd').setAttribute('aria-pressed',on);snd(330,.15,.2,'triangle',440)};
+let AC,out,on=true;try{on=localStorage.getItem("budge-sound")!="off"}catch(e){}
+function wake(){if(!on)return;if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=new A();out=AC.createDynamicsCompressor();out.connect(AC.destination)}if(AC.state!="running")AC.resume()}
+function lab(){$("#snd").textContent=on?"Sound: on":"Sound: off";$("#snd").setAttribute("aria-pressed",on)}lab();for(const e of["pointerdown","pointerup","keydown"])addEventListener(e,wake,true);
+function snd(f,d,v,ty='sine',to=f){if(!on||!AC)return;const t=AC.currentTime,o=AC.createOscillator(),a=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+.008);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(out);o.start(t);o.stop(t+d+.02)}
+$('#snd').onclick=()=>{on=!on;try{localStorage.setItem('budge-sound',on?'on':'off')}catch(e){}wake();lab();snd(330,.15,.2,'triangle',440)};
 // starting layouts picked by simulation: left alone, none of these earns a star
 const SEED=[[13,17,21,24,26,31,36,37],[1,3,5,6,7,8,9],[2,3,4,5,9,11,12],[3,4,5,8,9,10,12,14],[5,6,9],[1,3,4],[1,2,3,4,5,6,7,8],[1,5,6,7,8,9,11],[1,2,3,4,5],[2,3,5,6,8,10],[1,2,3],[1,2,3,4]],tries=[],time=[],SKIP=3600; // a minute in a room without a star opens Skip
 
